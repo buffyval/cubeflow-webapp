@@ -2,6 +2,17 @@
 const timerDisplay = document.getElementById('timer-display');
 const timerHint = document.getElementById('timer-hint');
 const timerTouchArea = document.getElementById('timer-touch-area');
+
+const toggleIgnoreSolve = document.getElementById('toggle-ignore-solve');
+const ignoreWrapper = document.getElementById('ignore-wrapper');
+
+// Evita che cliccare sul toggle attivi il mousedown del cronometro
+ignoreWrapper.addEventListener('mousedown', (e) => e.stopPropagation());
+toggleIgnoreSolve.addEventListener('change', () => {
+    toggleIgnoreSolve.blur(); // FONDAMENTALE: toglie il focus così la Spacebar non lo tocca mai!
+    ignoreWrapper.classList.toggle('active-practice', toggleIgnoreSolve.checked);
+});
+
 const scrambleText = document.getElementById('scramble-text');
 const btnNewScramble = document.getElementById('btn-new-scramble');
 const manualInput = document.getElementById('manual-input');
@@ -96,6 +107,11 @@ function updateTimerLoop() {
 }
 
 function handlePressStart() {
+
+    // Se il modale di login o il modale del cubo sono aperti, non attivare il timer
+    if (!document.getElementById('auth-modal').classList.contains('hidden')) return;
+    if (!document.getElementById('cube-modal').classList.contains('hidden')) return;
+
     // Se l'utente sta scrivendo nello scramble manuale, non attivare il timer
     if (document.activeElement === manualInput) return;
 
@@ -109,8 +125,11 @@ function handlePressStart() {
         timerHint.classList.remove('fade');
 
         recordSolve(finalMs);
-        if (currentMode === 'auto') generateScramble();
-        return;
+        if (!toggleIgnoreSolve.checked) {
+         recordSolve(finalMs);
+         if (currentMode === 'auto') generateScramble();
+        }
+       return;
     }
 
     if (state === 'IDLE' || state === 'STOPPED') {
@@ -128,6 +147,10 @@ function handlePressStart() {
 }
 
 function handlePressEnd() {
+
+    if (!document.getElementById('auth-modal').classList.contains('hidden')) return;
+    if (!document.getElementById('cube-modal').classList.contains('hidden')) return;
+
     if (document.activeElement === manualInput) return;
 
     if (state === 'HOLDING') {
@@ -149,14 +172,16 @@ function handlePressEnd() {
 
 // Eventi Tastiera (Barra Spaziatrice)
 window.addEventListener('keydown', (e) => {
-    if (e.code === 'Space' && document.activeElement !== manualInput) {
+    const isModalOpen = !authModal.classList.contains('hidden') || !cubeModal.classList.contains('hidden');
+    if (e.code === 'Space' && document.activeElement.tagName !== 'INPUT' && !isModalOpen) {
         e.preventDefault(); // Evita lo scroll della pagina
         if (!e.repeat) handlePressStart();
     }
 });
 
 window.addEventListener('keyup', (e) => {
-    if (e.code === 'Space' && document.activeElement !== manualInput) {
+    const isModalOpen = !authModal.classList.contains('hidden') || !cubeModal.classList.contains('hidden');
+    if (e.code === 'Space' && document.activeElement.tagName !== 'INPUT' && !isModalOpen) {
         e.preventDefault();
         handlePressEnd();
     }
@@ -169,17 +194,49 @@ window.addEventListener('mouseup', () => {
 });
 
 // --- 3. REGISTRAZIONE TEMPI E CALCOLO STATISTICHE (PB e Ao5) ---
-function recordSolve(ms) {
-    let usedScramble = 'Timer Libero';
+async function recordSolve(ms) {
+    let usedScramble = 'Free Timer';
     if (currentMode === 'auto') usedScramble = currentScramble;
-    if (currentMode === 'manual') usedScramble = manualInput.value.trim() || 'Manuale';
+    if (currentMode === 'manual') usedScramble = solutionMovesText.textContent || '3D Custom Setup';
 
+    const roundedMs = Math.round(ms);
+
+    // Se l'utente è loggato, salva permanentemente nel database Flask/SQLite
+    if (currentUser) {
+        try {
+            const res = await fetch(`${API_BASE}/solves`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    user_id: currentUser.id,
+                    time_ms: roundedMs,
+                    scramble: usedScramble,
+                    penalty: 'OK'
+                })
+            });
+            if (res.ok) {
+                const savedSolve = await res.json();
+                solves.unshift({
+                    id: savedSolve.id,
+                    timeMs: savedSolve.time_ms,
+                    scramble: savedSolve.scramble,
+                    penalty: savedSolve.penalty
+                });
+                updateStatsAndList();
+                return;
+            }
+        } catch (err) {
+            console.error('Failed to sync solve with backend:', err);
+        }
+    }
+
+    // Fallback locale se l'utente non ha fatto login
     solves.unshift({
         id: Date.now(),
-        timeMs: ms,
-        scramble: usedScramble
+        timeMs: roundedMs,
+        scramble: usedScramble,
+        penalty: 'OK'
     });
-
     updateStatsAndList();
 }
 
@@ -440,3 +497,156 @@ btnCopySolution.addEventListener('click', () => {
         btnCopySolution.textContent = 'Copy';
     }, 1500);
 });
+
+// =========================================================
+// 5. AUTHENTICATION & ACCOUNT MANAGEMENT (FLASK BACKEND)
+// =========================================================
+const API_BASE = 'http://127.0.0.1:5000/api';
+
+const btnAuth = document.getElementById('btn-auth');
+const authModal = document.getElementById('auth-modal');
+const btnCloseAuth = document.getElementById('btn-close-auth');
+const authModalTitle = document.getElementById('auth-modal-title');
+const authFormView = document.getElementById('auth-form-view');
+const authProfileView = document.getElementById('auth-profile-view');
+const authTabs = document.querySelectorAll('.auth-tab');
+const authForm = document.getElementById('auth-form');
+const authEmailGroup = document.getElementById('auth-email-group');
+const authEmailInput = document.getElementById('auth-email');
+const authUsernameInput = document.getElementById('auth-username');
+const authPasswordInput = document.getElementById('auth-password');
+const btnAuthSubmit = document.getElementById('btn-auth-submit');
+const authMsg = document.getElementById('auth-msg');
+const btnLogout = document.getElementById('btn-logout');
+const btnDeleteAccount = document.getElementById('btn-delete-account');
+
+let authMode = 'login'; // 'login' | 'register'
+let currentUser = JSON.parse(localStorage.getItem('cubeflow_user')) || null;
+
+// Aggiorna la navbar e la vista del modale in base allo stato login
+function updateAuthUI() {
+    if (currentUser) {
+        btnAuth.textContent = `👤 ${currentUser.username}`;
+        authModalTitle.textContent = 'Your Account';
+        authFormView.classList.add('hidden');
+        authProfileView.classList.remove('hidden');
+        document.getElementById('profile-avatar').textContent = currentUser.username[0];
+        document.getElementById('profile-username').textContent = currentUser.username;
+        document.getElementById('profile-email').textContent = currentUser.email;
+    } else {
+        btnAuth.textContent = 'Login';
+        authModalTitle.textContent = authMode === 'login' ? 'Sign In to CubeFlow' : 'Create an Account';
+        authProfileView.classList.add('hidden');
+        authFormView.classList.remove('hidden');
+    }
+}
+
+// Apri / Chiudi modale Login
+btnAuth.addEventListener('click', () => {
+    btnAuth.blur();
+    authMsg.textContent = '';
+    authMsg.className = 'validation-msg';
+    updateAuthUI();
+    authModal.classList.remove('hidden');
+});
+
+btnCloseAuth.addEventListener('click', () => authModal.classList.add('hidden'));
+authModal.addEventListener('click', (e) => {
+    if (e.target === authModal) authModal.classList.add('hidden');
+});
+
+// Switch tra scheda Login e scheda Register
+authTabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+        authTabs.forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        authMode = tab.dataset.authTab;
+        authMsg.textContent = '';
+
+        if (authMode === 'register') {
+            authModalTitle.textContent = 'Create an Account';
+            authEmailGroup.classList.remove('hidden');
+            authEmailInput.required = true;
+            btnAuthSubmit.textContent = 'Create Account';
+        } else {
+            authModalTitle.textContent = 'Sign In to CubeFlow';
+            authEmailGroup.classList.add('hidden');
+            authEmailInput.required = false;
+            btnAuthSubmit.textContent = 'Sign In';
+        }
+    });
+});
+
+// Invio form Login o Registrazione al Backend Flask
+authForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    authMsg.className = 'validation-msg';
+    authMsg.textContent = 'Connecting to server...';
+
+    const endpoint = authMode === 'login' ? '/login' : '/register';
+    const payload = {
+        username: authUsernameInput.value.trim(),
+        password: authPasswordInput.value
+    };
+    if (authMode === 'register') {
+        payload.email = authEmailInput.value.trim();
+    }
+
+    try {
+        const res = await fetch(`${API_BASE}${endpoint}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+            authMsg.className = 'validation-msg error';
+            authMsg.textContent = data.error || 'Authentication failed';
+            return;
+        }
+
+        // Salva l'utente loggato in localStorage
+        currentUser = data.user;
+        localStorage.setItem('cubeflow_user', JSON.stringify(currentUser));
+        authForm.reset();
+        updateAuthUI();
+        authModal.classList.add('hidden');
+    } catch (err) {
+        authMsg.className = 'validation-msg error';
+        authMsg.textContent = 'Server offline! Start Flask backend on port 5000.';
+    }
+});
+
+// Logout
+btnLogout.addEventListener('click', () => {
+    currentUser = null;
+    localStorage.removeItem('cubeflow_user');
+    updateAuthUI();
+    authModal.classList.add('hidden');
+});
+
+// Delete Account (chiama DELETE /api/users/<id>)
+btnDeleteAccount.addEventListener('click', async () => {
+    if (!currentUser) return;
+    const confirmed = confirm(`Are you sure you want to permanently delete "${currentUser.username}" and all saved solves?`);
+    if (!confirmed) return;
+
+    try {
+        const res = await fetch(`${API_BASE}/users/${currentUser.id}`, {
+            method: 'DELETE'
+        });
+        if (res.ok) {
+            currentUser = null;
+            localStorage.removeItem('cubeflow_user');
+            updateAuthUI();
+            authModal.classList.add('hidden');
+            alert('Account deleted successfully.');
+        }
+    } catch (err) {
+        alert('Could not reach the server to delete account.');
+    }
+});
+
+// Inizializza stato pulsante al caricamento pagina
+updateAuthUI();

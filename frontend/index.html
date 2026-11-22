@@ -23,27 +23,27 @@
         </div>
         <div class="nav-links">
             <a href="#" class="active">Timer</a>
-            <a href="#" class="disabled" title="Disponibile nella Fase 2">Statistiche</a>
-            <a href="#" class="disabled" title="Disponibile nella Fase 3">Eventi WCA</a>
+            <a href="#" class="disabled" title="Disponibile nella Fase 2">Stats</a>
+            <a href="#" class="disabled" title="Disponibile nella Fase 3">WCA Events</a>
             <a href="#" class="disabled" title="Disponibile nella Fase 3">AI Coach</a>
         </div>
-        <button class="btn-login">Accedi</button>
+        <button id="btn-auth" class="btn-login">Login</button>
     </nav>
 
     <!-- Area Centrale -->
     <main class="container">
         <!-- Selettore Modalità Scramble -->
         <div class="mode-selector">
-            <button class="mode-btn active" data-mode="auto">⚡ Scramble Generato</button>
-            <button class="mode-btn" data-mode="manual">✍️ Inserisci Scramble</button>
-            <button class="mode-btn" data-mode="free">⏱️ Timer Libero</button>
+            <button class="mode-btn active" data-mode="auto">⚡ Generated Scramble</button>
+            <button class="mode-btn" data-mode="manual">✍️ Insert Scramble</button>
+            <button class="mode-btn" data-mode="free">⏱️ Free Timer</button>
         </div>
 
         <!-- Box Scramble -->
         <div class="scramble-card" id="scramble-box">
             <div id="auto-scramble-view" class="scramble-view">
-                <p id="scramble-text" class="scramble-sequence">Generazione scramble...</p>
-                <button id="btn-new-scramble" class="btn-icon" title="Nuovo scramble">↻ Nuovo</button>
+                <p id="scramble-text" class="scramble-sequence">Generating scramble...</p>
+                <button id="btn-new-scramble" class="btn-icon" title="New scramble">↻ New</button>
             </div>
 
             <div id="manual-scramble-view" class="scramble-view hidden">
@@ -52,34 +52,44 @@
             </div>
 
             <div id="free-scramble-view" class="scramble-view hidden">
-                <p class="free-label">Modalità libera attiva — Nessuno scramble richiesto</p>
+                <p class="free-label">Mode: Free Timer — No scramble required</p>
             </div>
         </div>
 
         <!-- Cronometro Principale -->
         <section class="timer-section" id="timer-touch-area">
             <div id="timer-display" class="timer-digits">0.00</div>
+
+            <!-- Practice / Ignore Toggle Switch -->
+            <div class="ignore-toggle-wrapper" id="ignore-wrapper">
+                <label class="switch">
+                    <input type="checkbox" id="toggle-ignore-solve">
+                    <span class="slider"></span>
+                </label>
+                <span class="ignore-label">Ignore this time and scramble (Practice mode)</span>
+            </div>
+
             <p id="timer-hint" class="timer-hint">
-                Tieni premuta la <kbd>BARRA SPAZIATRICE</kbd> (o tocca il timer) fino al verde, poi rilascia
+                Press and hold the <kbd>SPACE BAR</kbd> (or click the timer) until it turns green, then release.
             </p>
         </section>
 
         <!-- Barra Statistiche Rapide della Sessione -->
         <section class="stats-bar">
             <div class="stat-card">
-                <span class="stat-label">Ultimo</span>
+                <span class="stat-label">Last</span>
                 <span class="stat-value" id="stat-last">-</span>
             </div>
             <div class="stat-card highlight">
-                <span class="stat-label">Miglior (PB)</span>
+                <span class="stat-label">Best (PB)</span>
                 <span class="stat-value" id="stat-pb">-</span>
             </div>
             <div class="stat-card">
-                <span class="stat-label">Ao5 (Media 5)</span>
+                <span class="stat-label">Ao5 (Average of 5)</span>
                 <span class="stat-value" id="stat-ao5">-</span>
             </div>
             <div class="stat-card">
-                <span class="stat-label">Risoluzioni</span>
+                <span class="stat-label">Solves</span>
                 <span class="stat-value" id="stat-count">0</span>
             </div>
         </section>
@@ -87,11 +97,11 @@
         <!-- Lista Tempi della Sessione Corrente -->
         <section class="history-section">
             <div class="history-header">
-                <h3>Tempi della sessione</h3>
-                <button id="btn-clear" class="btn-text-danger">Svuota</button>
+                <h3>Times of session</h3>
+                <button id="btn-clear" class="btn-text-danger">Clear</button>
             </div>
             <ul id="times-list" class="times-list">
-                <li class="empty-msg">Nessun tempo registrato. Fai la tua prima solve!</li>
+                <li class="empty-msg">No times recorded. Do your first solve!</li>
             </ul>
         </section>
     </main>
@@ -151,6 +161,63 @@
             <div class="modal-footer">
                 <button id="btn-reset-cube" class="btn-icon">Reset Gray</button>
                 <button id="btn-generate-solution" class="btn-primary">Generate Solution</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Authentication & Account Modal -->
+    <div id="auth-modal" class="modal-overlay hidden">
+        <div class="modal-content auth-modal-box">
+            <div class="modal-header">
+                <h3 id="auth-modal-title">Sign In to CubeFlow</h3>
+                <button id="btn-close-auth" class="btn-close" title="Close">×</button>
+            </div>
+
+            <!-- View 1: Login / Register Form (when logged out) -->
+            <div id="auth-form-view" class="auth-view">
+                <div class="auth-tabs">
+                    <button type="button" class="auth-tab active" data-auth-tab="login">Login</button>
+                    <button type="button" class="auth-tab" data-auth-tab="register">Register</button>
+                </div>
+
+                <form id="auth-form" class="auth-form">
+                    <div class="form-group">
+                        <label for="auth-username">Username</label>
+                        <input type="text" id="auth-username" placeholder="e.g., speedcuber99" required autocomplete="username">
+                    </div>
+
+                    <div class="form-group hidden" id="auth-email-group">
+                        <label for="auth-email">Email</label>
+                        <input type="email" id="auth-email" placeholder="you@example.com" autocomplete="email">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="auth-password">Password</label>
+                        <input type="password" id="auth-password" placeholder="••••••••" required autocomplete="current-password">
+                    </div>
+
+                    <p id="auth-msg" class="validation-msg"></p>
+
+                    <button type="submit" id="btn-auth-submit" class="btn-primary full-width">Sign In</button>
+                </form>
+            </div>
+
+            <!-- View 2: User Account Info (when logged in) -->
+            <div id="auth-profile-view" class="auth-view hidden">
+                <div class="profile-card">
+                    <div class="profile-avatar" id="profile-avatar">U</div>
+                    <div class="profile-info">
+                        <strong id="profile-username">Username</strong>
+                        <span id="profile-email">user@email.com</span>
+                    </div>
+                </div>
+                <p class="modal-subtitle">
+                    Your solves and stats are automatically synced with the SQLite database.
+                </p>
+                <div class="modal-footer">
+                    <button type="button" id="btn-logout" class="btn-icon">Logout</button>
+                    <button type="button" id="btn-delete-account" class="btn-danger">Delete Account</button>
+                </div>
             </div>
         </div>
     </div>
