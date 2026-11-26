@@ -729,7 +729,12 @@ function renderStatsPage() {
             <tr>
                 <td>#${allSolves.length - idx}</td>
                 <td class="mono-time">${formatSolveWithPenalty(s)}</td>
-                <td class="scramble-cell" title="${s.scramble}">${s.scramble}</td>
+                <td class="scramble-cell">
+                    <div class="scramble-cell-wrapper">
+                        <span class="scramble-full-text">${s.scramble}</span>
+                        <button class="btn-copy-scramble" onclick="copyScrambleText(this, '${s.scramble.replace(/'/g, "\\'")}')" title="Copy scramble">Copy</button>
+                    </div>
+                </td>
                 <td>
                     <div class="penalty-group">
                         <button class="btn-pen ${s.penalty === 'OK' ? 'active-ok' : ''}" onclick="updatePenalty(${s.id}, 'OK')">OK</button>
@@ -745,6 +750,17 @@ function renderStatsPage() {
     }
 
     renderProgressionChart();
+}
+ // funzione ausiliare per copiare lo scramble negli appunti e mostrare un feedback temporaneo (copied!)
+function copyScrambleText(btnElement, scrambleStr) {
+    navigator.clipboard.writeText(scrambleStr);
+    const originalText = btnElement.textContent;
+    btnElement.textContent = 'Copied!';
+    btnElement.classList.add('copied');
+    setTimeout(() => {
+        btnElement.textContent = originalText;
+        btnElement.classList.remove('copied');
+    }, 1500);
 }
 
 function renderProgressionChart() {

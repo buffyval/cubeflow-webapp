@@ -992,12 +992,48 @@ kbd {
 
 .solves-table td.scramble-cell {
     font-family: 'JetBrains Mono', monospace;
-    font-size: 0.8rem;
+    font-size: 0.82rem;
     color: var(--text-muted);
-    max-width: 280px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    min-width: 240px;
+    max-width: 380px;
+}
+
+.scramble-cell-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.scramble-full-text {
+    white-space: normal;
+    word-break: break-word;
+    line-height: 1.45;
+    user-select: text;
+}
+
+.btn-copy-scramble {
+    flex-shrink: 0;
+    background: rgba(56, 189, 248, 0.1);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    color: var(--accent);
+    padding: 0.25rem 0.6rem;
+    border-radius: 6px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.btn-copy-scramble:hover {
+    background: var(--accent);
+    color: #0b0f19;
+}
+
+.btn-copy-scramble.copied {
+    background: rgba(16, 185, 129, 0.2);
+    border-color: rgba(16, 185, 129, 0.5);
+    color: var(--ready-green);
 }
 
 .penalty-group {
