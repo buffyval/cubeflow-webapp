@@ -40,7 +40,8 @@ let startTime = 0;
 let animationFrameId = null;
 let currentMode = 'auto';
 let currentScramble = '';
-let solves = []; // Array temporaneo in memoria (nella Fase 2 lo salveremo in Python/SQLite!)
+let sessionSolves = []; // Solo tempi della sessione corrente (si azzera al reload o su "Clear")
+let allSolves = [];     // Storico completo sincronizzato con il database SQLite (per Stats)
 
 // --- 1. GENERATORE DI SCRAMBLE 3x3 (Anti-ridondanza) ---
 function generateScramble(length = 20) {
@@ -124,7 +125,6 @@ function handlePressStart() {
         timerDisplay.className = 'timer-digits';
         timerHint.classList.remove('fade');
 
-        recordSolve(finalMs);
         if (!toggleIgnoreSolve.checked) {
          recordSolve(finalMs);
          if (currentMode === 'auto') generateScramble();
@@ -216,12 +216,14 @@ async function recordSolve(ms) {
             });
             if (res.ok) {
                 const savedSolve = await res.json();
-                solves.unshift({
+                const solveObj = {
                     id: savedSolve.id,
                     timeMs: savedSolve.time_ms,
                     scramble: savedSolve.scramble,
                     penalty: savedSolve.penalty
-                });
+                };
+                sessionSolves.unshift(solveObj);
+                allSolves.unshift(solveObj);
                 updateStatsAndList();
                 return;
             }
@@ -231,50 +233,52 @@ async function recordSolve(ms) {
     }
 
     // Fallback locale se l'utente non ha fatto login
-    solves.unshift({
+    const localObj = {
         id: Date.now(),
         timeMs: roundedMs,
         scramble: usedScramble,
         penalty: 'OK'
-    });
+    };
+    sessionSolves.unshift(localObj);
+    allSolves.unshift(localObj);
     updateStatsAndList();
 }
 
 function calculateAo5() {
-    if (solves.length < 5) return '-';
+    if (sessionSolves.length < 5) return '-';
     // Prende gli ultimi 5 tempi, scarta il migliore e il peggiore, fa la media dei 3 centrali (regola ufficiale WCA!)
-    const last5 = solves.slice(0, 5).map(s => s.timeMs).sort((a, b) => a - b);
+    const last5 = sessionSolves.slice(0, 5).map(s => s.timeMs).sort((a, b) => a - b);
     const middle3 = last5.slice(1, 4);
     const avgMs = middle3.reduce((acc, val) => acc + val, 0) / 3;
     return formatTime(avgMs);
 }
 
 function updateStatsAndList() {
-    statCount.textContent = solves.length;
+    statCount.textContent = sessionSolves.length;
 
-    if (solves.length === 0) {
+    if (sessionSolves.length === 0) {
         statLast.textContent = '-';
         statPb.textContent = '-';
         statAo5.textContent = '-';
-        timesList.innerHTML = '<li class="empty-msg">Nessun tempo registrato. Fai la tua prima solve!</li>';
+        timesList.innerHTML = '<li class="empty-msg">No solves recorded yet. Do your first solve!</li>';
         return;
     }
 
-    statLast.textContent = formatTime(solves[0].timeMs);
-    const bestMs = Math.min(...solves.map(s => s.timeMs));
+    statLast.textContent = formatTime(sessionSolves[0].timeMs);
+    const bestMs = Math.min(...sessionSolves.map(s => s.timeMs));
     statPb.textContent = formatTime(bestMs);
     statAo5.textContent = calculateAo5();
 
-    timesList.innerHTML = solves.map((solve, idx) => `
+    timesList.innerHTML = sessionSolves.map((solve, idx) => `
         <li class="time-pill" title="Scramble: ${solve.scramble}">
-            <span class="index">#${solves.length - idx}</span>
+            <span class="index">#${sessionSolves.length - idx}</span>
             <strong>${formatTime(solve.timeMs)}</strong>
         </li>
     `).join('');
 }
 
 btnClear.addEventListener('click', () => {
-    solves = [];
+    sessionSolves = [];
     timerDisplay.textContent = '0.00';
     updateStatsAndList();
 });
@@ -650,3 +654,239 @@ btnDeleteAccount.addEventListener('click', async () => {
 
 // Inizializza stato pulsante al caricamento pagina
 updateAuthUI();
+
+
+// =========================================================
+// 5. STATS VIEW, CHART.JS & CRUD PENALTIES
+// =========================================================
+const navTimer = document.getElementById('nav-timer');
+const navStats = document.getElementById('nav-stats');
+const timerView = document.getElementById('timer-view');
+const statsView = document.getElementById('stats-view');
+const statsTableBody = document.getElementById('stats-table-body');
+const chartEmptyMsg = document.getElementById('chart-empty-msg');
+const solvesChartCanvas = document.getElementById('solves-chart');
+
+let solvesChartInstance = null;
+
+// Calcola il tempo effettivo tenendo conto della penalità (+2 o DNF)
+function getEffectiveTimeMs(solve) {
+    if (solve.penalty === 'DNF') return Infinity;
+    if (solve.penalty === '+2') return solve.timeMs + 2000;
+    return solve.timeMs;
+}
+
+function formatSolveWithPenalty(solve) {
+    if (solve.penalty === 'DNF') return 'DNF';
+    if (solve.penalty === '+2') return `${formatTime(solve.timeMs + 2000)}+`;
+    return formatTime(solve.timeMs);
+}
+
+// Cambio vista tra Timer e Stats
+navTimer.addEventListener('click', (e) => {
+    e.preventDefault();
+    navTimer.classList.add('active');
+    navStats.classList.remove('active');
+    timerView.classList.remove('hidden');
+    statsView.classList.add('hidden');
+});
+
+navStats.addEventListener('click', (e) => {
+    e.preventDefault();
+    navStats.classList.add('active');
+    navTimer.classList.remove('active');
+    statsView.classList.remove('hidden');
+    timerView.classList.add('hidden');
+    renderStatsPage();
+});
+
+// Disegna e aggiorna la pagina Stats + Grafico
+function calculateGlobalAo5() {
+    if (allSolves.length < 5) return '-';
+    const last5 = allSolves.slice(0, 5).map(s => getEffectiveTimeMs(s));
+    if (last5.filter(t => t === Infinity).length >= 2) return 'DNF';
+    last5.sort((a, b) => a - b);
+    const avgMs = (last5[1] + last5[2] + last5[3]) / 3;
+    return formatTime(avgMs);
+}
+
+function renderStatsPage() {
+    const validSolves = allSolves.filter(s => s.penalty !== 'DNF');
+    document.getElementById('stats-page-count').textContent = allSolves.length;
+
+    if (validSolves.length > 0) {
+        const best = Math.min(...validSolves.map(s => getEffectiveTimeMs(s)));
+        document.getElementById('stats-page-pb').textContent = formatTime(best);
+    } else {
+        document.getElementById('stats-page-pb').textContent = '-';
+    }
+    document.getElementById('stats-page-ao5').textContent = calculateGlobalAo5();
+
+    if (allSolves.length === 0) {
+        statsTableBody.innerHTML = '<tr><td colspan="5" class="empty-msg">No solves recorded yet.</td></tr>';
+    } else {
+        statsTableBody.innerHTML = allSolves.map((s, idx) => `
+            <tr>
+                <td>#${allSolves.length - idx}</td>
+                <td class="mono-time">${formatSolveWithPenalty(s)}</td>
+                <td class="scramble-cell" title="${s.scramble}">${s.scramble}</td>
+                <td>
+                    <div class="penalty-group">
+                        <button class="btn-pen ${s.penalty === 'OK' ? 'active-ok' : ''}" onclick="updatePenalty(${s.id}, 'OK')">OK</button>
+                        <button class="btn-pen ${s.penalty === '+2' ? 'active-plus2' : ''}" onclick="updatePenalty(${s.id}, '+2')">+2</button>
+                        <button class="btn-pen ${s.penalty === 'DNF' ? 'active-dnf' : ''}" onclick="updatePenalty(${s.id}, 'DNF')">DNF</button>
+                    </div>
+                </td>
+                <td>
+                    <button class="btn-text-danger" onclick="deleteSingleSolve(${s.id})">Delete</button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    renderProgressionChart();
+}
+
+function renderProgressionChart() {
+    const chronologicalValid = [...allSolves].reverse().filter(s => s.penalty !== 'DNF');
+
+    if (chronologicalValid.length < 2) {
+        solvesChartCanvas.classList.add('hidden');
+        chartEmptyMsg.classList.remove('hidden');
+        if (solvesChartInstance) {
+            solvesChartInstance.destroy();
+            solvesChartInstance = null;
+        }
+        return;
+    }
+
+    solvesChartCanvas.classList.remove('hidden');
+    chartEmptyMsg.classList.add('hidden');
+
+    const labels = chronologicalValid.map((_, i) => `#${i + 1}`);
+    const singleTimes = chronologicalValid.map(s => +(getEffectiveTimeMs(s) / 1000).toFixed(2));
+
+    const ao5Series = chronologicalValid.map((_, idx, arr) => {
+        if (idx < 4) return null;
+        const window5 = arr.slice(idx - 4, idx + 1).map(x => getEffectiveTimeMs(x)).sort((a, b) => a - b);
+        const avg3 = (window5[1] + window5[2] + window5[3]) / 3;
+        return +(avg3 / 1000).toFixed(2);
+    });
+
+    if (solvesChartInstance) solvesChartInstance.destroy();
+
+    solvesChartInstance = new Chart(solvesChartCanvas, {
+        type: 'line',
+        data: {
+            labels,
+            datasets: [
+                {
+                    label: 'Single Solve (s)',
+                    data: singleTimes,
+                    borderColor: '#38bdf8',
+                    backgroundColor: 'rgba(56, 189, 248, 0.15)',
+                    tension: 0.3,
+                    pointRadius: 4
+                },
+                {
+                    label: 'Ao5 Trend (s)',
+                    data: ao5Series,
+                    borderColor: '#10b981',
+                    borderDash: [5, 5],
+                    tension: 0.35,
+                    pointRadius: 3
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { labels: { color: '#f1f5f9' } }
+            },
+            scales: {
+                x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+                y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.05)' } }
+            }
+        }
+    });
+}
+
+async function updatePenalty(solveId, newPenalty) {
+    const target = allSolves.find(s => s.id === solveId);
+    if (!target) return;
+
+    if (currentUser) {
+        try {
+            await fetch(`${API_BASE}/solves/${solveId}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ penalty: newPenalty })
+            });
+        } catch (err) {
+            console.error('Failed to update penalty:', err);
+        }
+    }
+
+    target.penalty = newPenalty;
+    const sessionTarget = sessionSolves.find(s => s.id === solveId);
+    if (sessionTarget) sessionTarget.penalty = newPenalty;
+
+    updateStatsAndList();
+    renderStatsPage();
+}
+
+async function deleteSingleSolve(solveId) {
+    if (currentUser) {
+        try {
+            await fetch(`${API_BASE}/solves/${solveId}`, { method: 'DELETE' });
+        } catch (err) {
+            console.error('Failed to delete solve:', err);
+        }
+    }
+
+    allSolves = allSolves.filter(s => s.id !== solveId);
+    sessionSolves = sessionSolves.filter(s => s.id !== solveId);
+    updateStatsAndList();
+    renderStatsPage();
+}
+
+document.getElementById('btn-stats-clear-all').addEventListener('click', async () => {
+    if (allSolves.length === 0) return;
+    if (!confirm('Delete all saved solves permanently from your account?')) return;
+
+    if (currentUser) {
+        await Promise.all(
+            allSolves.map(s => fetch(`${API_BASE}/solves/${s.id}`, { method: 'DELETE' }))
+        );
+    }
+    allSolves = [];
+    sessionSolves = [];
+    updateStatsAndList();
+    renderStatsPage();
+});
+
+// Carica lo storico tempi dal database SQLite quando l'utente è loggato
+async function loadUserSolves() {
+    if (!currentUser) return;
+    try {
+        const res = await fetch(`${API_BASE}/users/${currentUser.id}/solves`);
+        if (res.ok) {
+            const dbSolves = await res.json();
+            allSolves = dbSolves.map(s => ({
+                id: s.id,
+                timeMs: s.time_ms,
+                scramble: s.scramble,
+                penalty: s.penalty
+            }));
+            if (!statsView.classList.contains('hidden')) {
+                renderStatsPage();
+            }
+        }
+    } catch (err) {
+        console.error('Failed to load solves from backend:', err);
+    }
+}
+
+// Carica subito i tempi salvati se l'utente è già loggato
+loadUserSolves();
