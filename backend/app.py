@@ -4,6 +4,14 @@ from flask_migrate import Migrate
 from werkzeug.security import generate_password_hash, check_password_hash
 from models import db, User, Solve
 
+import os
+from dotenv import load_dotenv
+from google import genai
+
+load_dotenv()
+gemini_api_key = os.getenv("GEMINI_API_KEY")
+gemini_client = genai.Client(api_key=gemini_api_key) if gemini_api_key else None
+
 app = Flask(__name__)
 CORS(app)
 
@@ -143,6 +151,153 @@ def delete_user(user_id):
     db.session.commit()
     return jsonify({"message": "Account and all associated solves deleted"}), 200
 
+
+# --- AI COACH ENDPOINT (Bilingual EN/IT + Real DB Stats + Optional Gemini API) ---
+@app.route("/api/coach", methods=["POST"])
+def ai_coach():
+    data = request.get_json() or {}
+    lang = data.get("lang", "en")  # "en" o "it"
+    action = data.get("action", "chat")  # "welcome" | "faq_app" | "faq_resources" | "stats" | "chat"
+    message = data.get("message", "").strip()
+    user_id = data.get("user_id")
+
+    # 1. Recupera statistiche reali dell'utente dal database SQLite (se loggato)
+    stats_summary_en = "You are not logged in yet, so I cannot read your saved solves. Sign in to track and analyze your progress!"
+    stats_summary_it = "Non hai ancora effettuato l'accesso, quindi non posso leggere i tuoi tempi salvati. Accedi per tracciare e analizzare i tuoi progressi!"
+
+    if user_id:
+        user = db.session.get(User, user_id)
+        if user:
+            solves = db.session.scalars(
+                db.select(Solve).where(Solve.user_id == user_id).order_by(Solve.id.desc())
+            ).all()
+
+            valid_times = []
+            plus2_count = 0
+            dnf_count = 0
+            for s in solves:
+                if s.penalty == "DNF":
+                    dnf_count += 1
+                elif s.penalty == "+2":
+                    plus2_count += 1
+                    valid_times.append((s.time_ms + 2000) / 1000.0)
+                else:
+                    valid_times.append(s.time_ms / 1000.0)
+
+            if valid_times:
+                best = min(valid_times)
+                avg = sum(valid_times) / len(valid_times)
+                stats_summary_en = (
+                    f"📊 Real DB Stats for {user.username}:\n"
+                    f"• Total recorded solves: {len(solves)} (Valid: {len(valid_times)}, +2: {plus2_count}, DNF: {dnf_count})\n"
+                    f"• Personal Best (PB): {best:.2f}s\n"
+                    f"• Overall Average: {avg:.2f}s\n\n"
+                    f"💡 Coach Tip: " + (
+                        "Focus on turning accuracy to avoid +2 penalties!" if plus2_count > 0
+                        else "Great clean solves! Try drilling F2L lookahead to drop your average even further."
+                    )
+                )
+                stats_summary_it = (
+                    f"📊 Statistiche reali dal DB per {user.username}:\n"
+                    f"• Risoluzioni totali salvate: {len(solves)} (Valide: {len(valid_times)}, +2: {plus2_count}, DNF: {dnf_count})\n"
+                    f"• Record Personale (PB): {best:.2f}s\n"
+                    f"• Media complessiva: {avg:.2f}s\n\n"
+                    f"💡 Consiglio del Coach: " + (
+                        "Concentrati sulla precisione dei movimenti finali per evitare penalità +2!" if plus2_count > 0
+                        else "Ottima pulizia nelle risoluzioni! Allenati sul lookahead dell'F2L per abbassare ancora la media."
+                    )
+                )
+            else:
+                stats_summary_en = f"Hi {user.username}! You have {len(solves)} solves in the database, but no valid completed times yet. Complete a solve on the Timer page!"
+                stats_summary_it = f"Ciao {user.username}! Hai {len(solves)} risoluzioni nel database, ma nessun tempo valido completato. Completa una solve nella pagina Timer!"
+
+    # 2. Risposte strutturate per lingua e pulsanti rapidi
+    responses = {
+        "en": {
+            "welcome": (
+                "Hi! 👋 I'm your CubeFlow AI Coach.\n"
+                "I can explain how this web app works, point you to the best speedcubing resources, or analyze your saved solves.\n\n"
+                "Choose your language or pick a topic below!"
+            ),
+            "faq_app": (
+                "🧭 How CubeFlow Works:\n"
+                "1. Timer: Hold SPACEBAR (or touch the timer) until it turns green, then release. Choose between Auto Scramble, Manual/3D Cube Input, or Free Timer. Toggle 'Practice mode' to test without saving.\n"
+                "2. Stats: Sign in to save solves in SQLite, view your progression chart, and apply +2 or DNF penalties.\n"
+                "3. WCA Events: Browse upcoming global or Italian competitions and mark the ones you like."
+            ),
+            "faq_resources": (
+                "📚 Where to Find Speedcubing Resources:\n"
+                "Open the 'WCA Events' tab in the top bar to access our curated Resource Hub:\n"
+                "• World Cube Association & Cubing Italy: official rules and local competitions.\n"
+                "• J Perm Alg Trainer & SpeedCubeDB: CFOP algorithms (F2L, OLL, PLL) and fingertricks.\n"
+                "• CubeSkills: video tutorials by world champion Feliks Zemdegs."
+            ),
+            "stats": stats_summary_en,
+        },
+        "it": {
+            "welcome": (
+                "Ciao! 👋 Sono il tuo CubeFlow AI Coach.\n"
+                "Posso spiegarti come funziona questa web app, indicarti le migliori risorse per lo speedcubing oppure analizzare i tuoi tempi salvati.\n\n"
+                "Scegli la lingua o seleziona un argomento qui sotto!"
+            ),
+            "faq_app": (
+                "🧭 Come funziona CubeFlow:\n"
+                "1. Timer: Tieni premuta la BARRA SPAZIATRICE (o tocca il timer) finché diventa verde, poi rilascia. Puoi usare lo Scramble automatico, l'inserimento manuale/Cubo 3D o il Timer libero. Attiva 'Practice mode' per provare senza salvare.\n"
+                "2. Stats: Accedi per salvare i tempi, vedere il grafico dei progressi e gestire penalità.\n"
+                "3. WCA Events: Scopri le prossime gare mondiali o italiane e segna quelle che ti interessano."
+            ),
+            "faq_resources": (
+                "📚 Dove trovare le risorse per imparare:\n"
+                "Apri la scheda 'WCA Events' nella barra in alto per accedere al Resource Hub:\n"
+                "• World Cube Association & Cubing Italy: regolamenti ufficiali e gare in Italia/nel mondo.\n"
+                "• J Perm Alg Trainer & SpeedCubeDB: algoritmi CFOP (F2L, OLL, PLL) e fingertricks.\n"
+                "• CubeSkills: video tutorial strutturati dal campione del mondo Feliks Zemdegs."
+            ),
+            "stats": stats_summary_it,
+        }
+    }
+
+    lang_pack = responses.get(lang, responses["en"])
+
+    if action in lang_pack:
+        return jsonify({"reply": lang_pack[action]}), 200
+
+    # 3. Risposta a domande libere: usa Google Gemini API se configurata, altrimenti fallback locale
+    if gemini_client and message:
+        try:
+            lang_instruction = "Rispondi in italiano." if lang == "it" else "Reply in English."
+            stats_context = stats_summary_it if lang == "it" else stats_summary_en
+            prompt = (
+                f"You are CubeFlow AI Coach, a friendly, concise speedcubing assistant inside a Rubik's Cube web app. "
+                f"{lang_instruction} Keep your answer practical, clear, and under 150 words.\n"
+                f"User's current database stats context:\n{stats_context}\n\n"
+                f"User message: {message}"
+            )
+            response = gemini_client.models.generate_content(
+                model="gemini-3.5-flash-lite",
+                contents=prompt,
+            )
+            if response and response.text:
+                return jsonify({"reply": response.text.strip()}), 200
+        except Exception as e:
+            print("Gemini API fallback triggered:", e)
+
+    # Fallback locale se non c'è la chiave API o sei offline
+    msg_lower = message.lower()
+    if any(k in msg_lower for k in ["stat", "time", "temp", "media", "average", "pb", "record", "come sto"]):
+        reply = stats_summary_it if lang == "it" else stats_summary_en
+    elif any(k in msg_lower for k in ["app", "timer", "come funziona", "how", "3d", "scramble", "help"]):
+        reply = lang_pack["faq_app"]
+    elif any(k in msg_lower for k in ["risors", "resource", "link", "imparare", "learn", "wca", "algoritm", "cfop"]):
+        reply = lang_pack["faq_resources"]
+    else:
+        reply = (
+            "Ottima domanda! Usa i pulsanti rapidi qui sopra per esplorare come funziona l'app, trovare risorse ufficiali o analizzare i tuoi tempi salvati dal database."
+            if lang == "it" else
+            "Great question! Use the quick buttons above to explore how the app works, find official speedcubing resources, or analyze your saved database stats."
+        )
+
+    return jsonify({"reply": reply}), 200
 
 
 if __name__ == "__main__":

@@ -25,7 +25,7 @@
             <a href="#" id="nav-timer" class="active">Timer</a>
             <a href="#" id="nav-stats">Stats</a>
             <a href="#" id="nav-wca">Events & Links</a>
-            <a href="#" class="disabled" title="Coming soon">AI Coach</a>
+            <a href="#" id="nav-coach">AI Coach</a>
         </div>
         <button id="btn-auth" class="btn-login">Login</button>
     </nav>
@@ -248,6 +248,35 @@
                     <span class="resource-link">Open CubeSkills ↗</span>
                 </a>
             </div>
+        </section>
+    </main>
+
+    <!-- AI Coach View -->
+    <main class="container coach-page hidden" id="coach-view">
+        <header class="stats-header">
+            <div>
+                <h2>CubeFlow AI Coach</h2>
+                <p class="subtitle-text">AI assistant for app guidance, speedcubing resources and solve analysis</p>
+            </div>
+        </header>
+
+        <section class="coach-chat-card">
+            <!-- Chat messages container -->
+            <div id="coach-messages" class="coach-messages"></div>
+
+            <!-- Quick action buttons (Language + FAQs + Stats) -->
+            <div id="coach-quick-actions" class="coach-quick-actions"></div>
+
+            <!-- Free text input -->
+            <form id="coach-form" class="coach-input-bar">
+                <input type="text" id="coach-input" placeholder="Ask a question about the app or speedcubing..." autocomplete="off">
+                <button type="submit" id="btn-coach-send" class="btn-primary">Send</button>
+            </form>
+
+            <!-- Privacy & Security Notice -->
+            <p id="coach-privacy-note" class="coach-privacy-note">
+                🔒 Privacy notice: Do not share sensitive personal information (such as passwords, email addresses, or private data) in the chat.
+            </p>
         </section>
     </main>
 

@@ -1402,3 +1402,181 @@ kbd {
         grid-template-columns: 1fr;
     }
 }
+
+
+/* =========================================================
+   AI COACH CHATBOT VIEW
+   ========================================================= */
+.coach-page {
+    justify-content: flex-start;
+    gap: 0.85rem;
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+}
+
+.coach-header {
+    width: 100%;
+    text-align: left;
+}
+
+.coach-header h2 {
+    font-size: 1.35rem;
+    margin-bottom: 0.15rem;
+}
+
+.coach-header .subtitle-text {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+
+.coach-chat-card {
+    width: 100%;
+    background: var(--card-bg);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--card-border);
+    border-radius: 20px;
+    padding: 1.1rem 1.3rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+}
+
+.coach-messages {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    height: clamp(220px, 42vh, 330px);
+    overflow-y: auto;
+    padding-right: 0.4rem;
+}
+
+.quick-btn.reset-btn {
+    background: rgba(244, 63, 94, 0.12);
+    border-color: rgba(244, 63, 94, 0.35);
+    color: var(--ready-red);
+}
+
+.quick-btn.reset-btn:hover {
+    background: var(--ready-red);
+    color: #ffffff;
+}
+
+.chat-bubble {
+    max-width: 82%;
+    padding: 0.85rem 1.1rem;
+    border-radius: 16px;
+    font-size: 0.92rem;
+    line-height: 1.55;
+    animation: popIn 0.22s ease;
+    white-space: pre-line;
+}
+
+.chat-bubble.bot {
+    align-self: flex-start;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--card-border);
+    color: var(--text-main);
+    border-bottom-left-radius: 4px;
+}
+
+.chat-bubble.user {
+    align-self: flex-end;
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.35), rgba(56, 189, 248, 0.25));
+    border: 1px solid rgba(56, 189, 248, 0.4);
+    color: #ffffff;
+    border-bottom-right-radius: 4px;
+}
+
+.chat-sender {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 0.3rem;
+    color: var(--accent);
+}
+
+.chat-bubble.user .chat-sender {
+    color: #bae6fd;
+    text-align: right;
+}
+
+/* Quick Action Buttons (Language + FAQ + Stats) */
+.coach-quick-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    padding-top: 0.4rem;
+    border-top: 1px solid var(--card-border);
+}
+
+.quick-btn {
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.32);
+    color: var(--accent);
+    padding: 0.45rem 0.9rem;
+    border-radius: 999px;
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.quick-btn:hover {
+    background: var(--accent);
+    color: #0b0f19;
+    transform: translateY(-1px);
+}
+
+.quick-btn.lang-btn {
+    background: rgba(16, 185, 129, 0.12);
+    border-color: rgba(16, 185, 129, 0.35);
+    color: var(--ready-green);
+}
+
+.quick-btn.lang-btn:hover {
+    background: var(--ready-green);
+    color: #0b0f19;
+}
+
+/* Input Bar */
+.coach-input-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+}
+
+.coach-input-bar input {
+    flex: 1;
+    min-width: 0;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 0.75rem 1rem;
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 0.92rem;
+    outline: none;
+    user-select: text;
+    transition: border-color 0.2s ease;
+}
+
+.coach-input-bar input:focus {
+    border-color: var(--accent);
+}
+
+#btn-coach-send {
+    flex: 0 0 auto;
+    width: auto;
+    padding: 0.75rem 1.35rem;
+}
+
+.coach-privacy-note {
+    font-size: 0.78rem;
+    color: #fbbf24;
+    text-align: center;
+    line-height: 1.4;
+}

@@ -965,37 +965,7 @@ const FALLBACK_WCA_EVENTS = [
     }
 ];
 
-// Aggiorna lo stato attivo nella navbar quando cambi vista
-function setActiveNav(activeLink) {
-    [navTimer, navStats, navWca].forEach(link => link.classList.remove('active'));
-    activeLink.classList.add('active');
 
-    [timerView, statsView, wcaView].forEach(view => view.classList.add('hidden'));
-}
-
-// Aggiorna anche Timer e Stats per nascondere wcaView quando torni su di loro
-navTimer.addEventListener('click', () => {
-    wcaView.classList.add('hidden');
-    navWca.classList.remove('active');
-});
-
-navStats.addEventListener('click', () => {
-    wcaView.classList.add('hidden');
-    navWca.classList.remove('active');
-});
-
-// Apertura vista WCA Events
-navWca.addEventListener('click', (e) => {
-    e.preventDefault();
-    setActiveNav(navWca);
-    wcaView.classList.remove('hidden');
-
-    if (wcaCompetitions.length === 0) {
-        fetchWcaCompetitions();
-    } else {
-        renderWcaCompetitions();
-    }
-});
 
 // Scarica gare ufficiali dall'API pubblica della World Cube Association
 async function fetchWcaCompetitions() {
@@ -1081,3 +1051,154 @@ function renderWcaCompetitions() {
         `;
     }).join('');
 }
+
+// =========================================================
+// 7. AI COACH CHATBOT (BILINGUAL EN/IT + FAQ + DB STATS)
+// =========================================================
+const navCoach = document.getElementById('nav-coach');
+const coachView = document.getElementById('coach-view');
+const coachMessages = document.getElementById('coach-messages');
+const coachQuickActions = document.getElementById('coach-quick-actions');
+const coachForm = document.getElementById('coach-form');
+const coachInput = document.getElementById('coach-input');
+const coachPrivacyNote = document.getElementById('coach-privacy-note');
+
+let coachLang = 'en'; // Parte sempre in inglese di default
+let coachInitialized = false;
+
+// 1. Cambio pagina unificato tra tutte e 4 le schede della navbar
+function switchMainView(targetNav, targetView) {
+    [navTimer, navStats, navWca, navCoach].forEach(n => n.classList.remove('active'));
+    [timerView, statsView, wcaView, coachView].forEach(v => v.classList.add('hidden'));
+    targetNav.classList.add('active');
+    targetView.classList.remove('hidden');
+}
+
+navTimer.addEventListener('click', (e) => {
+    e.preventDefault();
+    switchMainView(navTimer, timerView);
+});
+
+navStats.addEventListener('click', (e) => {
+    e.preventDefault();
+    switchMainView(navStats, statsView);
+    renderStatsPage();
+});
+
+navWca.addEventListener('click', (e) => {
+    e.preventDefault();
+    switchMainView(navWca, wcaView);
+    if (wcaCompetitions.length === 0) fetchWcaCompetitions();
+    else renderWcaCompetitions();
+});
+
+navCoach.addEventListener('click', (e) => {
+    e.preventDefault();
+    switchMainView(navCoach, coachView);
+    if (!coachInitialized) {
+        initCoachChat();
+    }
+});
+
+// 2. Genera i pulsanti rapidi (Lingua, FAQ App, FAQ Risorse, Stats DB)
+function renderCoachQuickButtons() {
+    if (coachLang === 'en') {
+        coachInput.placeholder = 'Ask a question about the app or speedcubing...';
+        document.getElementById('btn-coach-send').textContent = 'Send';
+        coachPrivacyNote.textContent = '🔒 Privacy notice: Do not share sensitive personal information (such as passwords, email addresses, or private data) in the chat.';
+
+        coachQuickActions.innerHTML = `
+            <button type="button" class="quick-btn lang-btn" data-lang="it">🇮🇹 Passa all'Italiano</button>
+            <button type="button" class="quick-btn" data-action="faq_app">❓ FAQ: How the App Works</button>
+            <button type="button" class="quick-btn" data-action="faq_resources">📚 FAQ: Where to Find Resources</button>
+            <button type="button" class="quick-btn" data-action="stats">📊 Analyze My DB Stats</button>
+            <button type="button" class="quick-btn reset-btn" data-reset="true">↻ Reset Chat</button>
+        `;
+    } else {
+        coachInput.placeholder = 'Fai una domanda sull\'app o sullo speedcubing...';
+        document.getElementById('btn-coach-send').textContent = 'Invia';
+        coachPrivacyNote.textContent = '🔒 Avviso privacy: Non condividere informazioni personali sensibili (come password, indirizzi email o dati privati) nella chat.';
+
+        coachQuickActions.innerHTML = `
+            <button type="button" class="quick-btn lang-btn" data-lang="en">🇬🇧 Switch to English</button>
+            <button type="button" class="quick-btn" data-action="faq_app">❓ FAQ: Come funziona l'App</button>
+            <button type="button" class="quick-btn" data-action="faq_resources">📚 FAQ: Dove trovare le risorse</button>
+            <button type="button" class="quick-btn" data-action="stats">📊 Analizza i miei tempi (DB)</button>
+            <button type="button" class="quick-btn reset-btn" data-reset="true">↻ Azzera Chat</button>
+        `;
+    }
+
+    coachQuickActions.querySelectorAll('.quick-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            if (btn.dataset.reset) {
+                initCoachChat();
+            } else if (btn.dataset.lang) {
+                coachLang = btn.dataset.lang;
+                renderCoachQuickButtons();
+                const langConfirm = coachLang === 'it'
+                    ? '🇮🇹 Lingua impostata su Italiano! Come posso aiutarti?'
+                    : '🇬🇧 Language set to English! How can I help you?';
+                appendCoachMessage('bot', langConfirm);
+            } else if (btn.dataset.action) {
+                appendCoachMessage('user', btn.textContent);
+                queryCoachBackend({ action: btn.dataset.action });
+            }
+        });
+    });
+}
+
+// 3. Stampa un messaggio (bolla) nella finestra chat
+function appendCoachMessage(sender, text) {
+    const bubble = document.createElement('div');
+    bubble.className = `chat-bubble ${sender}`;
+    const senderLabel = sender === 'bot'
+        ? 'CubeFlow AI Coach'
+        : (coachLang === 'it' ? 'Tu' : 'You');
+
+    bubble.innerHTML = `<span class="chat-sender">${senderLabel}</span>${text}`;
+    coachMessages.appendChild(bubble);
+    coachMessages.scrollTop = coachMessages.scrollHeight;
+}
+
+// 4. Chiamata al backend Python (POST /api/coach)
+async function queryCoachBackend({ action = 'chat', message = '' }) {
+    try {
+        const res = await fetch(`${API_BASE}/coach`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                lang: coachLang,
+                action: action,
+                message: message,
+                user_id: currentUser ? currentUser.id : null
+            })
+        });
+        if (!res.ok) throw new Error('Coach API error');
+        const data = await res.json();
+        appendCoachMessage('bot', data.reply);
+    } catch (err) {
+        const errMsg = coachLang === 'it'
+            ? '⚠️ Impossibile contattare il server Python. Assicurati che backend/app.py sia avviato.'
+            : '⚠️ Unable to reach the Python server. Make sure backend/app.py is running.';
+        appendCoachMessage('bot', errMsg);
+    }
+}
+
+// 5. Avvio e Reset della chat
+function initCoachChat() {
+    coachInitialized = true;
+    coachLang = 'en';
+    coachMessages.innerHTML = '';
+    renderCoachQuickButtons();
+    queryCoachBackend({ action: 'welcome' });
+}
+
+coachForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = coachInput.value.trim();
+    if (!text) return;
+
+    appendCoachMessage('user', text);
+    coachInput.value = '';
+    queryCoachBackend({ action: 'chat', message: text });
+});
