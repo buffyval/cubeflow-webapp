@@ -1075,3 +1075,330 @@ kbd {
     border-color: rgba(244, 63, 94, 0.5);
     color: var(--ready-red);
 }
+
+
+/* =========================================================
+   WCA EVENTS & SPEEDCUBING RESOURCE HUB
+   ========================================================= */
+.wca-page {
+    justify-content: flex-start;
+    gap: 1.6rem;
+}
+
+.wca-page-header {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.wca-page-header h2 {
+    font-size: 1.45rem;
+    font-weight: 700;
+    margin-bottom: 0.2rem;
+}
+
+.wca-filter-group {
+    display: flex;
+    background: var(--card-bg);
+    padding: 0.3rem;
+    border-radius: 12px;
+    border: 1px solid var(--card-border);
+    gap: 0.3rem;
+}
+
+.wca-filter-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    padding: 0.45rem 1.05rem;
+    border-radius: 9px;
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.wca-filter-btn.active {
+    background: rgba(56, 189, 248, 0.18);
+    color: var(--accent);
+}
+
+.wca-section {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+}
+
+.wca-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--accent);
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+}
+
+/* Griglia Prossime Gare WCA */
+.wca-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 1rem;
+}
+
+.comp-card {
+    position: relative;
+    background: var(--card-bg);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 1.15rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.85rem;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.comp-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(56, 189, 248, 0.35);
+}
+
+.comp-card.marked {
+    border-color: rgba(16, 185, 129, 0.45);
+    background: linear-gradient(155deg, rgba(23, 31, 50, 0.75), rgba(16, 185, 129, 0.08));
+}
+
+.comp-card.marked::after {
+    content: "";
+    position: absolute;
+    top: -1px;
+    right: 18px;
+    width: 18px;
+    height: 26px;
+    background-color: var(--ready-green);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
+    filter: drop-shadow(0 3px 6px rgba(16, 185, 129, 0.35));
+    pointer-events: none;
+}
+
+.comp-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.5rem;
+}
+
+.comp-region-pill {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 0.2rem 0.55rem;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.07);
+    color: var(--text-muted);
+}
+
+.comp-title {
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: var(--text-main);
+    line-height: 1.3;
+    margin-top: 0.35rem;
+}
+
+.comp-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+}
+
+.comp-events-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.event-chip {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--card-border);
+    padding: 0.15rem 0.45rem;
+    border-radius: 5px;
+    color: var(--text-main);
+}
+
+.comp-actions {
+    display: flex;
+    gap: 0.55rem;
+    margin-top: 0.2rem;
+}
+
+.btn-wca-link {
+    flex: 1;
+    text-align: center;
+    text-decoration: none;
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    color: var(--accent);
+    padding: 0.45rem 0.75rem;
+    border-radius: 9px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    transition: all 0.2s ease;
+}
+
+.btn-wca-link:hover {
+    background: var(--accent);
+    color: #0b0f19;
+}
+
+.btn-mark {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--card-border);
+    color: var(--text-muted);
+    padding: 0.45rem 0.8rem;
+    border-radius: 9px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-mark:hover {
+    background: rgba(255, 255, 255, 0.12);
+    color: var(--text-main);
+}
+
+.btn-mark.marked {
+    background: rgba(16, 185, 129, 0.18);
+    border-color: rgba(16, 185, 129, 0.5);
+    color: var(--ready-green);
+}
+
+/* Quick Rules Card */
+.wca-rules-card {
+    background: var(--card-bg);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--card-border);
+    border-radius: 18px;
+    padding: 1.25rem 1.4rem;
+}
+
+.rules-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.9rem;
+}
+
+.rule-item {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 0.85rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.rule-item strong {
+    font-size: 0.9rem;
+    color: var(--accent);
+}
+
+.rule-item span {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    line-height: 1.4;
+}
+
+/* Speedcubing Resource Hub (5 Link Cards) */
+.resources-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+    gap: 1rem;
+}
+
+.resource-card {
+    text-decoration: none;
+    background: var(--card-bg);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 1.15rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.6rem;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.resource-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(56, 189, 248, 0.45);
+}
+
+.resource-tag {
+    align-self: flex-start;
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 0.2rem 0.55rem;
+    border-radius: 6px;
+}
+
+.tag-official {
+    background: rgba(56, 189, 248, 0.16);
+    color: var(--accent);
+}
+
+.tag-training {
+    background: rgba(16, 185, 129, 0.16);
+    color: var(--ready-green);
+}
+
+.tag-learning {
+    background: rgba(168, 85, 247, 0.18);
+    color: #c084fc;
+}
+
+.resource-card h4 {
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: var(--text-main);
+}
+
+.resource-card p {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    line-height: 1.45;
+    flex: 1;
+}
+
+.resource-link {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--accent);
+    margin-top: 0.25rem;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    text-decoration-thickness: 1.5px;
+    transition: color 0.2s ease, text-shadow 0.2s ease, filter 0.2s ease;
+}
+
+@media (max-width: 650px) {
+    .rules-grid {
+        grid-template-columns: 1fr;
+    }
+}

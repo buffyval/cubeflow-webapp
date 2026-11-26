@@ -906,3 +906,178 @@ async function loadUserSolves() {
 
 // Carica subito i tempi salvati se l'utente è già loggato
 loadUserSolves();
+
+
+// =========================================================
+// 6. WCA EVENTS & SPEEDCUBING RESOURCE HUB
+// =========================================================
+const navWca = document.getElementById('nav-wca');
+const wcaView = document.getElementById('wca-view');
+const wcaCompetitionsGrid = document.getElementById('wca-competitions-grid');
+const wcaEventsCount = document.getElementById('wca-events-count');
+const wcaFilterButtons = document.querySelectorAll('.wca-filter-btn');
+
+let currentWcaRegion = 'global';
+let wcaCompetitions = [];
+let markedCompetitions = JSON.parse(localStorage.getItem('cubeflow_marked_wca')) || [];
+
+// Dati di fallback nel caso l'API esterna WCA non risponda
+const FALLBACK_WCA_EVENTS = [
+    {
+        id: 'ItalianChampionship2026',
+        name: 'Italian Championship 2026',
+        city: 'Milan',
+        country_iso2: 'IT',
+        start_date: '2026-12-12',
+        end_date: '2026-12-14',
+        event_ids: ['333', '222', '444', '333oh', 'pyram'],
+        url: 'https://www.worldcubeassociation.org/competitions'
+    },
+    {
+        id: 'ModenaWinterOpen2026',
+        name: 'Modena Winter Open 2026',
+        city: 'Modena',
+        country_iso2: 'IT',
+        start_date: '2026-12-19',
+        end_date: '2026-12-20',
+        event_ids: ['333', '222', '333oh', 'skewb'],
+        url: 'https://www.worldcubeassociation.org/competitions'
+    },
+    {
+        id: 'EuropeanCubingOpen2027',
+        name: 'European Cubing Open 2027',
+        city: 'Paris',
+        country_iso2: 'FR',
+        start_date: '2027-01-16',
+        end_date: '2027-01-18',
+        event_ids: ['333', '222', '444', '555', '333bld'],
+        url: 'https://www.worldcubeassociation.org/competitions'
+    },
+    {
+        id: 'LondonWinterCube2027',
+        name: 'London Winter Cube 2027',
+        city: 'London',
+        country_iso2: 'GB',
+        start_date: '2027-01-23',
+        end_date: '2027-01-24',
+        event_ids: ['333', '222', '333oh', 'clock'],
+        url: 'https://www.worldcubeassociation.org/competitions'
+    }
+];
+
+// Aggiorna lo stato attivo nella navbar quando cambi vista
+function setActiveNav(activeLink) {
+    [navTimer, navStats, navWca].forEach(link => link.classList.remove('active'));
+    activeLink.classList.add('active');
+
+    [timerView, statsView, wcaView].forEach(view => view.classList.add('hidden'));
+}
+
+// Aggiorna anche Timer e Stats per nascondere wcaView quando torni su di loro
+navTimer.addEventListener('click', () => {
+    wcaView.classList.add('hidden');
+    navWca.classList.remove('active');
+});
+
+navStats.addEventListener('click', () => {
+    wcaView.classList.add('hidden');
+    navWca.classList.remove('active');
+});
+
+// Apertura vista WCA Events
+navWca.addEventListener('click', (e) => {
+    e.preventDefault();
+    setActiveNav(navWca);
+    wcaView.classList.remove('hidden');
+
+    if (wcaCompetitions.length === 0) {
+        fetchWcaCompetitions();
+    } else {
+        renderWcaCompetitions();
+    }
+});
+
+// Scarica gare ufficiali dall'API pubblica della World Cube Association
+async function fetchWcaCompetitions() {
+    wcaEventsCount.textContent = 'Loading...';
+    try {
+        const today = new Date().toISOString().split('T')[0];
+        const res = await fetch(`https://www.worldcubeassociation.org/api/v0/competitions?start=${today}&per_page=25`);
+        if (!res.ok) throw new Error('WCA API error');
+        const data = await res.json();
+        wcaCompetitions = data.length > 0 ? data : FALLBACK_WCA_EVENTS;
+    } catch (err) {
+        console.warn('Using fallback WCA events:', err);
+        wcaCompetitions = FALLBACK_WCA_EVENTS;
+    }
+    renderWcaCompetitions();
+}
+
+// Gestione filtro rapido Global / Italy
+wcaFilterButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+        wcaFilterButtons.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentWcaRegion = btn.dataset.region;
+        renderWcaCompetitions();
+    });
+});
+
+// Funzione Mark / Marked per salvare le gare di interesse
+function toggleMarkCompetition(compId) {
+    if (markedCompetitions.includes(compId)) {
+        markedCompetitions = markedCompetitions.filter(id => id !== compId);
+    } else {
+        markedCompetitions.push(compId);
+    }
+    localStorage.setItem('cubeflow_marked_wca', JSON.stringify(markedCompetitions));
+    renderWcaCompetitions();
+}
+
+// Renderizza le card delle gare WCA
+function renderWcaCompetitions() {
+    const filtered = currentWcaRegion === 'italy'
+        ? wcaCompetitions.filter(c => c.country_iso2 === 'IT')
+        : wcaCompetitions;
+
+    const displayed = filtered.slice(0, 6);
+    wcaEventsCount.textContent = `${displayed.length} shown`;
+
+    if (displayed.length === 0) {
+        wcaCompetitionsGrid.innerHTML = `
+            <p class="empty-msg">No upcoming Italian competitions found in the current feed. Check Cubing Italy below!</p>
+        `;
+        return;
+    }
+
+    wcaCompetitionsGrid.innerHTML = displayed.map(comp => {
+        const isMarked = markedCompetitions.includes(comp.id);
+        const eventsChips = (comp.event_ids || ['333'])
+            .slice(0, 5)
+            .map(ev => `<span class="event-chip">${ev}</span>`)
+            .join('');
+
+        return `
+            <div class="comp-card ${isMarked ? 'marked' : ''}">
+                <div>
+                    <div class="comp-header">
+                        <span class="comp-region-pill">${comp.country_iso2} • ${comp.city}</span>
+                    </div>
+                    <h4 class="comp-title">${comp.name}</h4>
+                </div>
+
+                <div class="comp-meta">
+                    <span>📅 ${comp.start_date} → ${comp.end_date}</span>
+                    <div class="comp-events-tags">${eventsChips}</div>
+                </div>
+
+                <div class="comp-actions">
+                    <a href="${comp.url}" target="_blank" rel="noopener noreferrer" class="btn-wca-link">View on WCA ↗</a>
+                    <button class="btn-mark ${isMarked ? 'marked' : ''}" onclick="toggleMarkCompetition('${comp.id}')">
+                        ${isMarked ? '✓ Marked' : 'Mark'}
+                    </button>
+                </div>
+            </div>
+        `;
+    }).join('');
+}

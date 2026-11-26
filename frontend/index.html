@@ -24,7 +24,7 @@
         <div class="nav-links">
             <a href="#" id="nav-timer" class="active">Timer</a>
             <a href="#" id="nav-stats">Stats</a>
-            <a href="#" class="disabled" title="Coming soon">WCA Events</a>
+            <a href="#" id="nav-wca">Events & Links</a>
             <a href="#" class="disabled" title="Coming soon">AI Coach</a>
         </div>
         <button id="btn-auth" class="btn-login">Login</button>
@@ -159,6 +159,98 @@
             </div>
         </section>
     </main>
+
+
+    <!-- Vista WCA Events & Speedcubing Hub -->
+    <main class="container wca-page hidden" id="wca-view">
+        <div class="wca-page-header">
+            <div>
+                <h2>WCA Events & Resources</h2>
+                <p class="modal-subtitle">Explore upcoming official competitions and essential speedcubing tools.</p>
+            </div>
+            <div class="wca-filter-group">
+                <button class="wca-filter-btn active" data-region="global">Global</button>
+                <button class="wca-filter-btn" data-region="italy">Italy</button>
+            </div>
+        </div>
+
+        <!-- Sezione 1: Prossime Gare WCA -->
+        <section class="wca-section">
+            <div class="history-header">
+                <h3>Upcoming Official Competitions</h3>
+                <span id="wca-events-count" class="wca-badge">Loading...</span>
+            </div>
+            <div id="wca-competitions-grid" class="wca-grid">
+                <!-- Schede gare generate da JavaScript -->
+            </div>
+        </section>
+
+        <!-- Sezione 2: Quick Official WCA Rules -->
+        <section class="wca-section wca-rules-card">
+            <div class="history-header">
+                <h3>Quick WCA Competition Rules</h3>
+                <a href="https://www.worldcubeassociation.org/regulations/" target="_blank" rel="noopener noreferrer" class="btn-icon">Full Regulations ↗</a>
+            </div>
+            <div class="rules-grid">
+                <div class="rule-item">
+                    <strong>15s Inspection</strong>
+                    <span>You have up to 15 seconds to inspect the cube before starting the timer.</span>
+                </div>
+                <div class="rule-item">
+                    <strong>+2 Penalty</strong>
+                    <span>Starting between 15–17s of inspection or stopping one move away adds +2 seconds.</span>
+                </div>
+                <div class="rule-item">
+                    <strong>DNF (Did Not Finish)</strong>
+                    <span>Exceeding 17s inspection or leaving the cube unsolved results in DNF.</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Sezione 3: Speedcubing Resource Hub (i 5 link scelti da te) -->
+        <section class="wca-section">
+            <div class="history-header">
+                <h3>Speedcubing Resource Hub</h3>
+            </div>
+            <div class="resources-grid">
+                <a href="https://www.worldcubeassociation.org/competitions" target="_blank" rel="noopener noreferrer" class="resource-card">
+                    <span class="resource-tag tag-official">Official</span>
+                    <h4>World Cube Association</h4>
+                    <p>Official global portal for WCA competitions, world rankings, and registration.</p>
+                    <span class="resource-link">Open WCA ↗</span>
+                </a>
+
+                <a href="https://www.cubingitaly.org/" target="_blank" rel="noopener noreferrer" class="resource-card">
+                    <span class="resource-tag tag-official">Italy</span>
+                    <h4>Cubing Italy</h4>
+                    <p>Official Italian association for national competitions, meetups, and beginner guides.</p>
+                    <span class="resource-link">Open Cubing Italy ↗</span>
+                </a>
+
+                <a href="https://jperm.net/" target="_blank" rel="noopener noreferrer" class="resource-card">
+                    <span class="resource-tag tag-training">Algorithms</span>
+                    <h4>J Perm Alg Trainer</h4>
+                    <p>Interactive trainer for CFOP algorithms (F2L, OLL, PLL) with timer drills.</p>
+                    <span class="resource-link">Open J Perm ↗</span>
+                </a>
+
+                <a href="https://www.speedcubedb.com/" target="_blank" rel="noopener noreferrer" class="resource-card">
+                    <span class="resource-tag tag-training">Database</span>
+                    <h4>SpeedCubeDB</h4>
+                    <p>Comprehensive algorithm database with 3D animations and fingertricks for every event.</p>
+                    <span class="resource-link">Open SpeedCubeDB ↗</span>
+                </a>
+
+                <a href="https://www.cubeskills.com/" target="_blank" rel="noopener noreferrer" class="resource-card">
+                    <span class="resource-tag tag-learning">Tutorials</span>
+                    <h4>CubeSkills</h4>
+                    <p>Structured video tutorials and PDF guides by world champion Feliks Zemdegs.</p>
+                    <span class="resource-link">Open CubeSkills ↗</span>
+                </a>
+            </div>
+        </section>
+    </main>
+
 
     <!-- 3D Cube Input Modal -->
     <div id="cube-modal" class="modal-overlay hidden">
