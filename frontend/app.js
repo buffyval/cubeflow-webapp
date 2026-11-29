@@ -40,7 +40,7 @@ let startTime = 0;
 let animationFrameId = null;
 let currentMode = 'auto';
 let currentScramble = '';
-let sessionSolves = []; // Solo tempi della sessione corrente (si azzera al reload o su "Clear")
+let sessionSolves = JSON.parse(localStorage.getItem('cubeflow_session_solves')) || [];
 let allSolves = [];     // Storico completo sincronizzato con il database SQLite (per Stats)
 
 // --- 1. GENERATORE DI SCRAMBLE 3x3 (Anti-ridondanza) ---
@@ -100,10 +100,19 @@ function formatTime(ms) {
     return `${minutes}:${seconds}`; // Es: 1:04.25
 }
 
+function renderTimerValue(ms) {
+    const formatted = formatTime(ms);
+    const dotIndex = formatted.indexOf('.');
+    if (dotIndex === -1) return formatted;
+    const mainPart = formatted.slice(0, dotIndex);
+    const decimalPart = formatted.slice(dotIndex);
+    return `${mainPart}<span class="timer-decimals">${decimalPart}</span>`;
+}
+
 function updateTimerLoop() {
     if (state !== 'RUNNING') return;
     const elapsed = performance.now() - startTime;
-    timerDisplay.textContent = formatTime(elapsed);
+    timerDisplay.innerHTML = renderTimerValue(elapsed);
     animationFrameId = requestAnimationFrame(updateTimerLoop);
 }
 
@@ -119,9 +128,10 @@ function handlePressStart() {
     if (state === 'RUNNING') {
         // FERMA IL TIMER
         state = 'STOPPED';
+        document.body.classList.remove('solving-mode');
         cancelAnimationFrame(animationFrameId);
         const finalMs = performance.now() - startTime;
-        timerDisplay.textContent = formatTime(finalMs);
+        timerDisplay.innerHTML = renderTimerValue(finalMs);
         timerDisplay.className = 'timer-digits';
         timerHint.classList.remove('fade');
 
@@ -140,7 +150,7 @@ function handlePressStart() {
             if (state === 'HOLDING') {
                 state = 'READY';
                 timerDisplay.className = 'timer-digits ready';
-                timerDisplay.textContent = '0.00';
+                timerDisplay.innerHTML = renderTimerValue(0);
             }
         }, 300);
     }
@@ -161,6 +171,7 @@ function handlePressEnd() {
     } else if (state === 'READY') {
         // PARTE IL TIMER!
         state = 'RUNNING';
+        document.body.classList.add('solving-mode');
         timerDisplay.className = 'timer-digits running';
         timerHint.classList.add('fade');
         startTime = performance.now();
@@ -254,6 +265,7 @@ function calculateAo5() {
 }
 
 function updateStatsAndList() {
+    localStorage.setItem('cubeflow_session_solves', JSON.stringify(sessionSolves));
     statCount.textContent = sessionSolves.length;
 
     if (sessionSolves.length === 0) {
@@ -279,12 +291,13 @@ function updateStatsAndList() {
 
 btnClear.addEventListener('click', () => {
     sessionSolves = [];
-    timerDisplay.textContent = '0.00';
+    timerDisplay.innerHTML = renderTimerValue(0);
     updateStatsAndList();
 });
 
 // Avvio iniziale
 generateScramble();
+updateStatsAndList();
 
 // =========================================================
 // 4. 3D INTERACTIVE CUBE MODAL & SOLVER (ENGLISH UI)

@@ -236,6 +236,11 @@ body {
     transition: color 0.12s ease, transform 0.15s cubic-bezier(0.2, 0.8, 0.2, 1), text-shadow 0.15s ease;
 }
 
+.timer-digits .timer-decimals {
+    font-size: 0.58em;
+    opacity: 0.88;
+}
+
 /* Stati cromatici del timer */
 .timer-digits.holding {
     color: var(--ready-red);
@@ -1579,4 +1584,28 @@ kbd {
     color: #fbbf24;
     text-align: center;
     line-height: 1.4;
+}
+
+/* =========================================================
+   FOCUS MODE DURANTE LA SOLVE (SOLO TIMER VISIBILE)
+   ========================================================= */
+body.solving-mode .navbar,
+body.solving-mode .mode-selector,
+body.solving-mode .scramble-card,
+body.solving-mode .ignore-toggle-wrapper,
+body.solving-mode .timer-hint,
+body.solving-mode .stats-bar,
+body.solving-mode .history-section {
+    opacity: 0;
+    pointer-events: none;
+    visibility: hidden;
+}
+
+body.solving-mode .timer-section {
+    position: fixed;
+    inset: 0;
+    z-index: 500;
+    height: 100vh;
+    width: 100vw;
+    margin: 0;
 }
