@@ -39,34 +39,97 @@ let holdTimeout = null;
 let startTime = 0;
 let animationFrameId = null;
 let currentMode = 'auto';
+let currentCubeType = '3x3'; // '2x2' | '3x3' | '4x4'
+const cubeTypeSelect = document.getElementById('cube-type-select');
+
+cubeTypeSelect.addEventListener('mousedown', (e) => e.stopPropagation());
+cubeTypeSelect.addEventListener('change', () => {
+    cubeTypeSelect.blur(); // Toglie subito il focus così la barra spaziatrice non apre la tendina
+    currentCubeType = cubeTypeSelect.value;
+
+    // Il solver 3D è specifico per il 3x3: mostra il bottone solo per 3x3
+    if (typeof btnOpenCubeModal !== 'undefined' && btnOpenCubeModal) {
+        btnOpenCubeModal.classList.toggle('hidden', currentCubeType !== '3x3');
+    }
+
+    if (currentMode === 'auto') {
+        generateScramble();
+    }
+});
 let currentScramble = '';
 let sessionSolves = JSON.parse(localStorage.getItem('cubeflow_session_solves')) || [];
 let allSolves = [];     // Storico completo sincronizzato con il database SQLite (per Stats)
 
-// --- 1. GENERATORE DI SCRAMBLE 3x3 (Anti-ridondanza) ---
-function generateScramble(length = 20) {
-    const faces = ['R', 'L', 'U', 'D', 'F', 'B'];
+// --- 1. GENERATORE DI SCRAMBLE WCA (2x2, 3x3, 4x4) ---
+function generateScramble() {
     const modifiers = ['', "'", '2'];
-    const opposite = { R: 'L', L: 'R', U: 'D', D: 'U', F: 'B', B: 'F' };
-
     let sequence = [];
-    let lastFace = '';
-    let secondLastFace = '';
 
-    while (sequence.length < length) {
-        const face = faces[Math.floor(Math.random() * faces.length)];
-        // Evita due mosse consecutive sulla stessa faccia (es. R R') o sequenze inutili tipo R L R
-        if (face === lastFace || (face === secondLastFace && opposite[face] === lastFace)) {
-            continue;
+    if (currentCubeType === '2x2') {
+        // WCA 2x2: 9-11 mosse solo su R, U, F (nessuna faccia consecutiva uguale)
+        const faces2x2 = ['R', 'U', 'F'];
+        const length = 10;
+        let lastFace = '';
+
+        while (sequence.length < length) {
+            const face = faces2x2[Math.floor(Math.random() * faces2x2.length)];
+            if (face === lastFace) continue;
+            const mod = modifiers[Math.floor(Math.random() * modifiers.length)];
+            sequence.push(face + mod);
+            lastFace = face;
         }
-        const mod = modifiers[Math.floor(Math.random() * modifiers.length)];
-        sequence.push(face + mod);
-        secondLastFace = lastFace;
-        lastFace = face;
+    } else if (currentCubeType === '4x4') {
+        // WCA 4x4: ~42 mosse con strati esterni + strati larghi (Rw, Uw, Fw)
+        const moves4x4 = [
+            { move: 'R', axis: 'x', layer: 1 },
+            { move: 'L', axis: 'x', layer: -1 },
+            { move: 'Rw', axis: 'x', layer: 2 },
+            { move: 'U', axis: 'y', layer: 1 },
+            { move: 'D', axis: 'y', layer: -1 },
+            { move: 'Uw', axis: 'y', layer: 2 },
+            { move: 'F', axis: 'z', layer: 1 },
+            { move: 'B', axis: 'z', layer: -1 },
+            { move: 'Fw', axis: 'z', layer: 2 }
+        ];
+        const length = 42;
+        let lastAxis = '';
+        let usedLayersOnAxis = new Set();
+
+        while (sequence.length < length) {
+            const candidate = moves4x4[Math.floor(Math.random() * moves4x4.length)];
+            if (candidate.axis === lastAxis) {
+                if (usedLayersOnAxis.has(candidate.layer)) continue;
+            } else {
+                lastAxis = candidate.axis;
+                usedLayersOnAxis.clear();
+            }
+            usedLayersOnAxis.add(candidate.layer);
+            const mod = modifiers[Math.floor(Math.random() * modifiers.length)];
+            sequence.push(candidate.move + mod);
+        }
+    } else {
+        // WCA 3x3: 20 mosse sulle 6 facce con filtro anti-ridondanza su assi opposti
+        const faces3x3 = ['R', 'L', 'U', 'D', 'F', 'B'];
+        const opposite = { R: 'L', L: 'R', U: 'D', D: 'U', F: 'B', B: 'F' };
+        const length = 20;
+        let lastFace = '';
+        let secondLastFace = '';
+
+        while (sequence.length < length) {
+            const face = faces3x3[Math.floor(Math.random() * faces3x3.length)];
+            if (face === lastFace || (face === secondLastFace && opposite[face] === lastFace)) {
+                continue;
+            }
+            const mod = modifiers[Math.floor(Math.random() * modifiers.length)];
+            sequence.push(face + mod);
+            secondLastFace = lastFace;
+            lastFace = face;
+        }
     }
 
     currentScramble = sequence.join(' ');
     scrambleText.textContent = currentScramble;
+    scrambleText.classList.toggle('scramble-4x4', currentCubeType === '4x4');
 }
 
 // Cambio modalità Scramble (Generato / Manuale / Libero)
@@ -207,7 +270,7 @@ window.addEventListener('mouseup', () => {
 // --- 3. REGISTRAZIONE TEMPI E CALCOLO STATISTICHE (PB e Ao5) ---
 async function recordSolve(ms) {
     let usedScramble = 'Free Timer';
-    if (currentMode === 'auto') usedScramble = currentScramble;
+    if (currentMode === 'auto') usedScramble = `[${currentCubeType}] ${currentScramble}`;
     if (currentMode === 'manual') usedScramble = solutionMovesText.textContent || '3D Custom Setup';
 
     const roundedMs = Math.round(ms);
@@ -231,7 +294,8 @@ async function recordSolve(ms) {
                     id: savedSolve.id,
                     timeMs: savedSolve.time_ms,
                     scramble: savedSolve.scramble,
-                    penalty: savedSolve.penalty
+                    penalty: savedSolve.penalty,
+                    createdAt: savedSolve.created_at
                 };
                 sessionSolves.unshift(solveObj);
                 allSolves.unshift(solveObj);
@@ -248,7 +312,8 @@ async function recordSolve(ms) {
         id: Date.now(),
         timeMs: roundedMs,
         scramble: usedScramble,
-        penalty: 'OK'
+        penalty: 'OK',
+        createdAt: new Date().toISOString()
     };
     sessionSolves.unshift(localObj);
     allSolves.unshift(localObj);
@@ -680,6 +745,24 @@ const statsTableBody = document.getElementById('stats-table-body');
 const chartEmptyMsg = document.getElementById('chart-empty-msg');
 const solvesChartCanvas = document.getElementById('solves-chart');
 
+const statsCubeFilter = document.getElementById('stats-cube-filter');
+let selectedStatsCube = '3x3';
+
+statsCubeFilter.addEventListener('change', () => {
+    selectedStatsCube = statsCubeFilter.value;
+    renderStatsPage();
+});
+
+// Filtra le solve in base al cubo selezionato nella tendina (2x2, 3x3, 4x4)
+function getFilteredStatsSolves() {
+    return allSolves.filter(s => {
+        if (s.scramble.startsWith('[2x2]')) return selectedStatsCube === '2x2';
+        if (s.scramble.startsWith('[4x4]')) return selectedStatsCube === '4x4';
+        // Le solve con [3x3] oppure le vecchie solve senza tag vengono assegnate al 3x3
+        return selectedStatsCube === '3x3';
+    });
+}
+
 let solvesChartInstance = null;
 
 // Calcola il tempo effettivo tenendo conto della penalità (+2 o DNF)
@@ -714,18 +797,29 @@ navStats.addEventListener('click', (e) => {
 });
 
 // Disegna e aggiorna la pagina Stats + Grafico
-function calculateGlobalAo5() {
-    if (allSolves.length < 5) return '-';
-    const last5 = allSolves.slice(0, 5).map(s => getEffectiveTimeMs(s));
+function calculateGlobalAo5(filteredSolves) {
+    if (filteredSolves.length < 5) return '-';
+    const last5 = filteredSolves.slice(0, 5).map(s => getEffectiveTimeMs(s));
     if (last5.filter(t => t === Infinity).length >= 2) return 'DNF';
     last5.sort((a, b) => a - b);
     const avgMs = (last5[1] + last5[2] + last5[3]) / 3;
     return formatTime(avgMs);
 }
 
+function formatSolveDate(isoString) {
+    if (!isoString) return '-';
+    const date = new Date(isoString);
+    return date.toLocaleDateString('it-IT', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric'
+    });
+}
+
 function renderStatsPage() {
-    const validSolves = allSolves.filter(s => s.penalty !== 'DNF');
-    document.getElementById('stats-page-count').textContent = allSolves.length;
+    const filteredSolves = getFilteredStatsSolves();
+    const validSolves = filteredSolves.filter(s => s.penalty !== 'DNF');
+    document.getElementById('stats-page-count').textContent = filteredSolves.length;
 
     if (validSolves.length > 0) {
         const best = Math.min(...validSolves.map(s => getEffectiveTimeMs(s)));
@@ -733,14 +827,14 @@ function renderStatsPage() {
     } else {
         document.getElementById('stats-page-pb').textContent = '-';
     }
-    document.getElementById('stats-page-ao5').textContent = calculateGlobalAo5();
+    document.getElementById('stats-page-ao5').textContent = calculateGlobalAo5(filteredSolves);
 
-    if (allSolves.length === 0) {
-        statsTableBody.innerHTML = '<tr><td colspan="5" class="empty-msg">No solves recorded yet.</td></tr>';
+    if (filteredSolves.length === 0) {
+        statsTableBody.innerHTML = `<tr><td colspan="5" class="empty-msg">No ${selectedStatsCube} solves recorded yet.</td></tr>`;
     } else {
-        statsTableBody.innerHTML = allSolves.map((s, idx) => `
+        statsTableBody.innerHTML = filteredSolves.map(s => `
             <tr>
-                <td>#${allSolves.length - idx}</td>
+                <td class="date-cell">${formatSolveDate(s.createdAt)}</td>
                 <td class="mono-time">${formatSolveWithPenalty(s)}</td>
                 <td class="scramble-cell">
                     <div class="scramble-cell-wrapper">
@@ -762,8 +856,9 @@ function renderStatsPage() {
         `).join('');
     }
 
-    renderProgressionChart();
+    renderProgressionChart(filteredSolves);
 }
+
  // funzione ausiliare per copiare lo scramble negli appunti e mostrare un feedback temporaneo (copied!)
 function copyScrambleText(btnElement, scrambleStr) {
     navigator.clipboard.writeText(scrambleStr);
@@ -776,8 +871,8 @@ function copyScrambleText(btnElement, scrambleStr) {
     }, 1500);
 }
 
-function renderProgressionChart() {
-    const chronologicalValid = [...allSolves].reverse().filter(s => s.penalty !== 'DNF');
+function renderProgressionChart(filteredSolves = getFilteredStatsSolves()) {
+    const chronologicalValid = [...filteredSolves].reverse().filter(s => s.penalty !== 'DNF');
 
     if (chronologicalValid.length < 2) {
         solvesChartCanvas.classList.add('hidden');
@@ -906,7 +1001,8 @@ async function loadUserSolves() {
                 id: s.id,
                 timeMs: s.time_ms,
                 scramble: s.scramble,
-                penalty: s.penalty
+                penalty: s.penalty,
+                createdAt: s.created_at
             }));
             if (!statsView.classList.contains('hidden')) {
                 renderStatsPage();

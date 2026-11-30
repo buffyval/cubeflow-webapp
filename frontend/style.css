@@ -1590,7 +1590,7 @@ kbd {
    FOCUS MODE DURANTE LA SOLVE (SOLO TIMER VISIBILE)
    ========================================================= */
 body.solving-mode .navbar,
-body.solving-mode .mode-selector,
+body.solving-mode .top-controls-bar,
 body.solving-mode .scramble-card,
 body.solving-mode .ignore-toggle-wrapper,
 body.solving-mode .timer-hint,
@@ -1608,4 +1608,66 @@ body.solving-mode .timer-section {
     height: 100vh;
     width: 100vw;
     margin: 0;
+}
+
+/* =========================================================
+   TOP CONTROLS BAR & CUBE SIZE DROPDOWN (2x2 / 3x3 / 4x4)
+   ========================================================= */
+.top-controls-bar {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.cube-select-wrapper {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+}
+
+.cube-select-wrapper::after {
+    content: '▾';
+    position: absolute;
+    right: 0.85rem;
+    color: var(--accent);
+    font-size: 0.85rem;
+    pointer-events: none;
+}
+
+.cube-type-select {
+    appearance: none;
+    -webkit-appearance: none;
+    background: var(--card-bg);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--card-border);
+    border-radius: 14px;
+    color: var(--accent);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.9rem;
+    font-weight: 700;
+    padding: 0.65rem 2.1rem 0.65rem 1rem;
+    cursor: pointer;
+    outline: none;
+    transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.cube-type-select:hover,
+.cube-type-select:focus {
+    border-color: rgba(56, 189, 248, 0.45);
+    background: rgba(30, 41, 59, 0.85);
+}
+
+.cube-type-select option {
+    background-color: #111827;
+    color: var(--text-main);
+    font-family: 'JetBrains Mono', monospace;
+}
+
+/* Permette allo scramble lungo del 4x4 di andare a capo in modo pulito */
+.scramble-sequence.scramble-4x4 {
+    white-space: normal;
+    font-size: 0.95rem;
+    line-height: 1.5;
 }

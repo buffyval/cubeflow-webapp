@@ -32,11 +32,22 @@
 
     <!-- Area Centrale -->
     <main class="container" id="timer-view">
-        <!-- Selettore Modalità Scramble -->
-        <div class="mode-selector">
-            <button class="mode-btn active" data-mode="auto">⚡ Generated Scramble</button>
-            <button class="mode-btn" data-mode="manual">✍️ Insert Scramble</button>
-            <button class="mode-btn" data-mode="free">⏱️ Free Timer</button>
+
+        <!-- Selettore Modalità Scramble e cube type-->
+        <div class="top-controls-bar">
+             <div class="mode-selector">
+                 <button class="mode-btn active" data-mode="auto">⚡ Generated Scramble</button>
+                 <button class="mode-btn" data-mode="manual">✍️ Insert Scramble</button>
+                 <button class="mode-btn" data-mode="free">⏱️ Free Timer</button>
+             </div>
+
+            <div class="cube-select-wrapper">
+                <select id="cube-type-select" class="cube-type-select" aria-label="Cube size">
+                    <option value="2x2">2×2</option>
+                    <option value="3x3" selected>3×3</option>
+                    <option value="4x4">4×4</option>
+                </select>
+            </div>
         </div>
 
         <!-- Box Scramble -->
@@ -113,6 +124,15 @@
                 <h2>Performance Analytics</h2>
                 <p class="modal-subtitle">Track your progress, Ao5 trends, and manage solve penalties.</p>
             </div>
+
+            <div class="cube-select-wrapper">
+                <select id="stats-cube-filter" class="cube-type-select" aria-label="Filter stats by cube size">
+                    <option value="2x2">2×2</option>
+                    <option value="3x3" selected>3×3</option>
+                    <option value="4x4">4×4</option>
+                </select>
+            </div>
+
             <div class="stats-summary-pills">
                 <div class="mini-pill">
                     <span>Best Single</span>
@@ -145,7 +165,7 @@
                 <table class="solves-table">
                     <thead>
                         <tr>
-                            <th>#</th>
+                            <th>Date</th>
                             <th>Time</th>
                             <th>Scramble</th>
                             <th>Penalty</th>
