@@ -12,6 +12,7 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 load_dotenv(BASE_DIR / "discord_bot" / ".env")
+load_dotenv(BASE_DIR / "discord" / ".env")
 load_dotenv(BASE_DIR / "backend" / ".env")
 
 TOKEN = os.getenv("DISCORD_BOT_TOKEN")
@@ -21,9 +22,9 @@ BOT_STATE_DB_PATH = Path(__file__).resolve().parent / "bot_state.db"
 WELCOME_INSTRUCTIONS = (
     "👋 **Thanks for adding CubeFlow Bot!**\n"
     "Here is how to link your account and receive automatic notifications in this channel:\n\n"
-    "1️⃣ **Link a CubeFlow user:** Type `/user <username>` (e.g., `/user nomeunivoco01`). You can link multiple accounts to the same channel!\n"
-    "2️⃣ **Personal Bests (PBs):** Whenever a linked user beats their personal best solve on the website (while logged in), I will post a congratulatory alert here.\n"
-    "3️⃣ **Marked WCA Events:** If a WCA competition you saved with *Mark* gets cancelled or removed, you will immediately receive an alert here."
+    "1️⃣ **Link a CubeFlow user:** Type `/user <username>` (e.g., `/user user1234`). You can link multiple accounts to the same channel!\n"
+    "2️⃣ **Personal Bests (PBs):** Whenever a linked user beats their record on the website, I'll drop a celebration message right here!\n"
+    "3️⃣ **Marked WCA Events:** If a WCA competition you saved with `*Marked*` gets cancelled or removed, you will immediately receive an alert here."
 )
 
 
@@ -42,8 +43,10 @@ def init_bot_db():
     """)
     cur.execute("""
         CREATE TABLE IF NOT EXISTS user_pb_tracker (
-            user_id INTEGER PRIMARY KEY,
-            best_ms INTEGER
+            user_id INTEGER NOT NULL,
+            cube_type TEXT NOT NULL,
+            best_ms INTEGER,
+            PRIMARY KEY (user_id, cube_type)
         )
     """)
     cur.execute("""
@@ -57,13 +60,26 @@ def init_bot_db():
     conn.close()
 
 
-def get_user_best_ms(app_conn, user_id):
+def get_user_bests_by_cube(app_conn, user_id):
     cur = app_conn.cursor()
-    cur.execute("SELECT time_ms, penalty FROM solves WHERE user_id = ? AND penalty != 'DNF'", (user_id,))
+    cur.execute("SELECT time_ms, penalty, scramble FROM solves WHERE user_id = ? AND penalty != 'DNF'", (user_id,))
     rows = cur.fetchall()
-    if not rows:
-        return None
-    return min(time_ms + (2000 if penalty == "+2" else 0) for time_ms, penalty in rows)
+    bests = {"2x2": None, "3x3": None, "4x4": None}
+
+    for time_ms, penalty, scramble in rows:
+        scramble_str = scramble or ""
+        if scramble_str.startswith("[2x2]"):
+            cube = "2x2"
+        elif scramble_str.startswith("[4x4]"):
+            cube = "4x4"
+        else:
+            cube = "3x3"
+
+        eff_ms = time_ms + (2000 if penalty == "+2" else 0)
+        if bests[cube] is None or eff_ms < bests[cube]:
+            bests[cube] = eff_ms
+
+    return bests
 
 
 def fetch_wca_comp_status(comp_id):
@@ -129,11 +145,11 @@ async def on_guild_channel_create(channel: discord.abc.GuildChannel):
 
 # Slash command: /user <username>
 @bot.tree.command(name="user", description="Link a CubeFlow account to this channel to receive notifications")
-@app_commands.describe(username="Your registered username on CubeFlow (e.g., nomeunivoco01)")
+@app_commands.describe(username="Your registered username on CubeFlow (e.g., user1234)")
 async def subscribe_user(interaction: discord.Interaction, username: str):
     if not APP_DB_PATH.exists():
         await interaction.response.send_message(
-            "⚠️ Database `app.db` not found. Please start the web app and register a user first!",
+            "⚠️ Database not found. Please start the web app and register a user first!",
             ephemeral=True
         )
         return
@@ -152,7 +168,7 @@ async def subscribe_user(interaction: discord.Interaction, username: str):
         return
 
     user_id, exact_username = row
-    current_best = get_user_best_ms(app_conn, user_id)
+    current_bests = get_user_bests_by_cube(app_conn, user_id)
     app_conn.close()
 
     bot_conn = sqlite3.connect(BOT_STATE_DB_PATH)
@@ -161,16 +177,18 @@ async def subscribe_user(interaction: discord.Interaction, username: str):
         "INSERT OR IGNORE INTO channel_subscriptions (channel_id, user_id, username) VALUES (?, ?, ?)",
         (interaction.channel_id, user_id, exact_username)
     )
-    bot_cur.execute(
-        "INSERT OR REPLACE INTO user_pb_tracker (user_id, best_ms) VALUES (?, ?)",
-        (user_id, current_best)
-    )
+    for cube_type, best_val in current_bests.items():
+        bot_cur.execute(
+            "INSERT OR REPLACE INTO user_pb_tracker (user_id, cube_type, best_ms) VALUES (?, ?, ?)",
+            (user_id, cube_type, best_val)
+        )
     bot_conn.commit()
     bot_conn.close()
 
     await interaction.response.send_message(
-        f"🔔 **Notifications enabled in this channel for `{exact_username}`!**\n"
-        f"You will receive automatic alerts whenever `{exact_username}` sets a new personal best or if a marked WCA competition gets cancelled."
+        f"🔔 A new user has been linked.\n"
+        f"**Hello `{exact_username}`!**\n"
+        f"I'll keep you posted on new PBs and competition updates."
     )
 
 
@@ -193,27 +211,34 @@ async def check_updates_loop():
     app_cur = app_conn.cursor()
 
     for user_id, username in tracked_users:
-        # 1. Check for a new Personal Best (PB)
-        new_best = get_user_best_ms(app_conn, user_id)
-        bot_cur.execute("SELECT best_ms FROM user_pb_tracker WHERE user_id = ?", (user_id,))
-        tracker_row = bot_cur.fetchone()
-        old_best = tracker_row[0] if tracker_row else None
-
-        if new_best is not None and (old_best is None or new_best < old_best):
+        # 1. Check for a new Personal Best (PB) per cube type
+        new_bests = get_user_bests_by_cube(app_conn, user_id)
+        for cube_type, new_best in new_bests.items():
             bot_cur.execute(
-                "INSERT OR REPLACE INTO user_pb_tracker (user_id, best_ms) VALUES (?, ?)",
-                (user_id, new_best)
+                "SELECT best_ms FROM user_pb_tracker WHERE user_id = ? AND cube_type = ?",
+                (user_id, cube_type)
             )
-            bot_conn.commit()
+            tracker_row = bot_cur.fetchone()
+            old_best = tracker_row[0] if tracker_row else None
 
-            bot_cur.execute("SELECT channel_id FROM channel_subscriptions WHERE user_id = ?", (user_id,))
-            channels = [r[0] for r in bot_cur.fetchall()]
-            seconds = new_best / 1000.0
-            msg = f"🏆 **{username}** just beat their personal record: **{seconds:.2f} seconds**! Congratulations!"
-            for ch_id in channels:
-                channel = bot.get_channel(ch_id)
-                if channel:
-                    await channel.send(msg)
+            if new_best is not None and (old_best is None or new_best < old_best):
+                bot_cur.execute(
+                    "INSERT OR REPLACE INTO user_pb_tracker (user_id, cube_type, best_ms) VALUES (?, ?, ?)",
+                    (user_id, cube_type, new_best)
+                )
+                bot_conn.commit()
+
+                bot_cur.execute("SELECT channel_id FROM channel_subscriptions WHERE user_id = ?", (user_id,))
+                channels = [r[0] for r in bot_cur.fetchall()]
+                seconds = new_best / 1000.0
+                msg = f"🏆 **{username}** just beat their personal record!\n"
+                msg += f"Cube: (**{cube_type}**)\n"
+                msg += f"Time: **{seconds:.2f} seconds**!\n"
+                msg += f"🎉 Congratulations!"
+                for ch_id in channels:
+                    channel = bot.get_channel(ch_id)
+                    if channel:
+                        await channel.send(msg)
 
         # 2. Check Marked WCA events saved in DB
         app_cur.execute("SELECT comp_id, comp_name FROM marked_events WHERE user_id = ?", (user_id,))

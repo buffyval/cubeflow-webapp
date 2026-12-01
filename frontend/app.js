@@ -58,7 +58,10 @@ cubeTypeSelect.addEventListener('change', () => {
 });
 let currentScramble = '';
 let sessionSolves = JSON.parse(localStorage.getItem('cubeflow_session_solves')) || [];
-let allSolves = [];     // Storico completo sincronizzato con il database SQLite (per Stats)
+let allSolves = [];
+if (!JSON.parse(localStorage.getItem('cubeflow_user'))) {
+    allSolves = [...sessionSolves];
+}
 
 // --- 1. GENERATORE DI SCRAMBLE WCA (2x2, 3x3, 4x4) ---
 function generateScramble() {
@@ -697,7 +700,7 @@ authForm.addEventListener('submit', async (e) => {
         authModal.classList.add('hidden');
     } catch (err) {
         authMsg.className = 'validation-msg error';
-        authMsg.textContent = 'Server offline! Start Flask backend on port 5000.';
+        authMsg.textContent = 'Server offline! Please wait until the owner starts the server.';
     }
 });
 
@@ -996,6 +999,10 @@ async function updatePenalty(solveId, newPenalty) {
     const sessionTarget = sessionSolves.find(s => s.id === solveId);
     if (sessionTarget) sessionTarget.penalty = newPenalty;
 
+    if (!currentUser) {
+        localStorage.setItem('cubeflow_session_solves', JSON.stringify(allSolves));
+    }
+
     updateStatsAndList();
     renderStatsPage();
 }
@@ -1011,6 +1018,11 @@ async function deleteSingleSolve(solveId) {
 
     allSolves = allSolves.filter(s => s.id !== solveId);
     sessionSolves = sessionSolves.filter(s => s.id !== solveId);
+
+    if (!currentUser) {
+        localStorage.setItem('cubeflow_session_solves', JSON.stringify(allSolves));
+    }
+    
     updateStatsAndList();
     renderStatsPage();
 }
@@ -1365,8 +1377,8 @@ async function queryCoachBackend({ action = 'chat', message = '' }) {
         appendCoachMessage('bot', data.reply);
     } catch (err) {
         const errMsg = coachLang === 'it'
-            ? '⚠️ Impossibile contattare il server Python. Assicurati che backend/app.py sia avviato.'
-            : '⚠️ Unable to reach the Python server. Make sure backend/app.py is running.';
+            ? '😔 Il server è offline. Per poter usare il Coach AI deve essere avviato.'
+            : '😔 Server is offline. To use AI Coach it must be activated.';
         appendCoachMessage('bot', errMsg);
     }
 }
