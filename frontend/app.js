@@ -6,8 +6,9 @@ const timerTouchArea = document.getElementById('timer-touch-area');
 const toggleIgnoreSolve = document.getElementById('toggle-ignore-solve');
 const ignoreWrapper = document.getElementById('ignore-wrapper');
 
-// Evita che cliccare sul toggle attivi il mousedown del cronometro
+// Impedisce che cliccare o toccare nella zona dell'interruttore avvii il cronometro
 ignoreWrapper.addEventListener('mousedown', (e) => e.stopPropagation());
+ignoreWrapper.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
 toggleIgnoreSolve.addEventListener('change', () => {
     toggleIgnoreSolve.blur(); // FONDAMENTALE: toglie il focus così la Spacebar non lo tocca mai!
     ignoreWrapper.classList.toggle('active-practice', toggleIgnoreSolve.checked);
@@ -265,8 +266,41 @@ window.addEventListener('keyup', (e) => {
 });
 
 // Eventi Mouse / Touch sull'area del timer
-timerTouchArea.addEventListener('mousedown', handlePressStart);
+let isTouchInteraction = false;
+
+timerTouchArea.addEventListener('touchstart', (e) => {
+    // Non bloccare il tocco se l'utente sta toccando il toggle Practice mode
+    if (ignoreWrapper.contains(e.target)) return;
+
+    isTouchInteraction = true;
+    e.preventDefault(); // Impedisce al telefono di aprire il menu del tocco prolungato o selezionare testo
+    handlePressStart();
+}, { passive: false });
+
+window.addEventListener('touchend', () => {
+    if (!isTouchInteraction) return;
+    if (state === 'HOLDING' || state === 'READY') {
+        handlePressEnd();
+    }
+    setTimeout(() => { isTouchInteraction = false; }, 300);
+});
+
+window.addEventListener('touchcancel', () => {
+    if (state === 'HOLDING') {
+        clearTimeout(holdTimeout);
+        state = 'IDLE';
+        timerDisplay.className = 'timer-digits';
+    }
+    isTouchInteraction = false;
+});
+
+timerTouchArea.addEventListener('mousedown', () => {
+    if (isTouchInteraction) return;
+    handlePressStart();
+});
+
 window.addEventListener('mouseup', () => {
+    if (isTouchInteraction) return;
     if (state === 'HOLDING' || state === 'READY') handlePressEnd();
 });
 

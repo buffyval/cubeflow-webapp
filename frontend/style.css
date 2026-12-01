@@ -209,7 +209,6 @@ body {
 }
 
 /* Area Cronometro */
-/* Area Cronometro */
 .timer-section {
     width: 100%;
     flex: 1;
@@ -223,6 +222,10 @@ body {
     cursor: pointer;
     border-radius: 24px;
     position: relative;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
 }
 
 .timer-digits {
