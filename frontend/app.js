@@ -265,43 +265,53 @@ window.addEventListener('keyup', (e) => {
     }
 });
 
-// Eventi Mouse / Touch sull'area del timer
-let isTouchInteraction = false;
+// Eventi Puntatore Unificati (Mouse + Touch) con supporto nativo allo scroll
+let activePointerId = null;
 
-timerTouchArea.addEventListener('touchstart', (e) => {
-    // Non bloccare il tocco se l'utente sta toccando il toggle Practice mode
-    if (ignoreWrapper.contains(e.target)) return;
+timerDisplay.addEventListener('pointerdown', (e) => {
+    // Su mouse accetta solo il tasto sinistro
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (state === 'RUNNING') return;
 
-    isTouchInteraction = true;
-    e.preventDefault(); // Impedisce al telefono di aprire il menu del tocco prolungato o selezionare testo
+    activePointerId = e.pointerId;
     handlePressStart();
-}, { passive: false });
-
-window.addEventListener('touchend', () => {
-    if (!isTouchInteraction) return;
-    if (state === 'HOLDING' || state === 'READY') {
-        handlePressEnd();
-    }
-    setTimeout(() => { isTouchInteraction = false; }, 300);
 });
 
-window.addEventListener('touchcancel', () => {
-    if (state === 'HOLDING') {
+// Se il timer sta girando, toccare o cliccare OVUNQUE lo ferma subito
+document.addEventListener('pointerdown', (e) => {
+    if (state === 'RUNNING') {
+        activePointerId = null;
+        handlePressStart();
+    }
+});
+
+// Su PC (mouse): permette ancora di avviare il timer cliccando nell'area intorno ai numeri
+timerTouchArea.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    if (e.target === timerDisplay || timerDisplay.contains(e.target)) return;
+    activePointerId = e.pointerId;
+    handlePressStart();
+});
+
+window.addEventListener('pointerup', (e) => {
+    if (activePointerId !== null && e.pointerId === activePointerId) {
+        activePointerId = null;
+        if (state === 'HOLDING' || state === 'READY') {
+            handlePressEnd();
+        }
+    }
+});
+
+// Appena il dito inizia a scrollare, il browser mobile lancia pointercancel e annulla il timer
+window.addEventListener('pointercancel', (e) => {
+    if (activePointerId !== null && e.pointerId === activePointerId) {
+        activePointerId = null;
         clearTimeout(holdTimeout);
-        state = 'IDLE';
-        timerDisplay.className = 'timer-digits';
+        if (state === 'HOLDING' || state === 'READY') {
+            state = 'IDLE';
+            timerDisplay.className = 'timer-digits';
+        }
     }
-    isTouchInteraction = false;
-});
-
-timerTouchArea.addEventListener('mousedown', () => {
-    if (isTouchInteraction) return;
-    handlePressStart();
-});
-
-window.addEventListener('mouseup', () => {
-    if (isTouchInteraction) return;
-    if (state === 'HOLDING' || state === 'READY') handlePressEnd();
 });
 
 // --- 3. REGISTRAZIONE TEMPI E CALCOLO STATISTICHE (PB e Ao5) ---
