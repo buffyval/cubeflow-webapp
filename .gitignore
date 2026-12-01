@@ -226,3 +226,6 @@ dist/
 # Editor / IDE
 .vscode/
 .idea/
+
+# Database Discord
+bot_state.db

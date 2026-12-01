@@ -1142,8 +1142,8 @@ wcaFilterButtons.forEach(btn => {
     });
 });
 
-// Funzione Mark / Marked per salvare le gare di interesse
-function toggleMarkCompetition(compId) {
+// Funzione Mark / Marked per salvare le gare di interesse (localStorage + DB)
+async function toggleMarkCompetition(compId) {
     if (markedCompetitions.includes(compId)) {
         markedCompetitions = markedCompetitions.filter(id => id !== compId);
     } else {
@@ -1151,6 +1151,24 @@ function toggleMarkCompetition(compId) {
     }
     localStorage.setItem('cubeflow_marked_wca', JSON.stringify(markedCompetitions));
     renderWcaCompetitions();
+
+    // Se l'utente è loggato, sincronizza la gara anche nel database SQLite
+    if (currentUser) {
+        const comp = wcaCompetitions.find(c => c.id === compId) || {};
+        try {
+            await fetch(`${API_BASE}/users/${currentUser.id}/marked`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    comp_id: compId,
+                    comp_name: comp.name || compId,
+                    start_date: comp.start_date || ''
+                })
+            });
+        } catch (err) {
+            console.error('Failed to sync marked competition with backend:', err);
+        }
+    }
 }
 
 // Renderizza le card delle gare WCA

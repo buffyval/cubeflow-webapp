@@ -52,3 +52,12 @@ class Solve(db.Model):
             "created_at": self.created_at.isoformat(),
             "user_id": self.user_id,
         }
+
+class MarkedEvent(db.Model):
+    __tablename__ = "marked_events"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    comp_id: Mapped[str] = mapped_column(String(120), nullable=False)
+    comp_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    start_date: Mapped[str] = mapped_column(String(30), default="", nullable=False)

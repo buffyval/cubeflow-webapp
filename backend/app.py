@@ -2,7 +2,7 @@ from flask import Flask, request, jsonify
 from flask_cors import CORS
 from flask_migrate import Migrate
 from werkzeug.security import generate_password_hash, check_password_hash
-from models import db, User, Solve
+from models import db, User, Solve, MarkedEvent
 
 import os
 from dotenv import load_dotenv
@@ -298,6 +298,50 @@ def ai_coach():
         )
 
     return jsonify({"reply": reply}), 200
+
+# --- GARE WCA MARKED (Sincronizzazione DB) ---
+@app.route("/api/users/<int:user_id>/marked", methods=["GET"])
+def get_marked_events(user_id):
+    items = db.session.scalars(
+        db.select(MarkedEvent).where(MarkedEvent.user_id == user_id)
+    ).all()
+    return jsonify([
+        {"comp_id": m.comp_id, "comp_name": m.comp_name, "start_date": m.start_date}
+        for m in items
+    ]), 200
+
+
+@app.route("/api/users/<int:user_id>/marked", methods=["POST"])
+def toggle_marked_event(user_id):
+    user = db.session.get(User, user_id)
+    if not user:
+        return jsonify({"error": "User not found"}), 404
+
+    data = request.get_json() or {}
+    comp_id = data.get("comp_id")
+    comp_name = data.get("comp_name", comp_id)
+    start_date = data.get("start_date", "")
+
+    existing = db.session.scalar(
+        db.select(MarkedEvent).where(
+            MarkedEvent.user_id == user_id,
+            MarkedEvent.comp_id == comp_id
+        )
+    )
+    if existing:
+        db.session.delete(existing)
+        db.session.commit()
+        return jsonify({"marked": False}), 200
+
+    new_mark = MarkedEvent(
+        user_id=user_id,
+        comp_id=comp_id,
+        comp_name=comp_name,
+        start_date=start_date
+    )
+    db.session.add(new_mark)
+    db.session.commit()
+    return jsonify({"marked": True}), 201
 
 
 if __name__ == "__main__":
