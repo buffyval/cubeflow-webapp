@@ -191,6 +191,29 @@ async def subscribe_user(interaction: discord.Interaction, username: str):
         f"I'll keep you posted on new PBs and competition updates."
     )
 
+# Slash command: /unuser <username>
+@bot.tree.command(name="unuser", description="Unlink a CubeFlow account from this channel")
+@app_commands.describe(username="The CubeFlow username to stop tracking in this channel")
+async def unsubscribe_user(interaction: discord.Interaction, username: str):
+    bot_conn = sqlite3.connect(BOT_STATE_DB_PATH)
+    bot_cur = bot_conn.cursor()
+    bot_cur.execute(
+        "DELETE FROM channel_subscriptions WHERE channel_id = ? AND username = ?",
+        (interaction.channel_id, username.strip())
+    )
+    deleted_count = bot_cur.rowcount
+    bot_conn.commit()
+    bot_conn.close()
+
+    if deleted_count == 0:
+        await interaction.response.send_message(
+            f"❌ **`{username}`** is not currently linked to this channel.",
+            ephemeral=True
+        )
+    else:
+        await interaction.response.send_message(
+            f"🔕 **`{username}`** has been unlinked."
+        )
 
 # Background loop every 15 seconds: check new PBs and Marked events
 @tasks.loop(seconds=15)
