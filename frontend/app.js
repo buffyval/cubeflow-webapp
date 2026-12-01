@@ -1022,7 +1022,7 @@ async function deleteSingleSolve(solveId) {
     if (!currentUser) {
         localStorage.setItem('cubeflow_session_solves', JSON.stringify(allSolves));
     }
-    
+
     updateStatsAndList();
     renderStatsPage();
 }
@@ -1359,8 +1359,50 @@ function appendCoachMessage(sender, text, save = true) {
     }
 }
 
+// Risposte locali per le 2 FAQ (funzionano anche a server offline)
+const OFFLINE_COACH_FAQS = {
+    en: {
+        faq_app:
+            "🧭 How CubeFlow Works:\n" +
+            "1. Timer: Hold SPACEBAR (or touch the timer) until it turns green, then release. Choose between Auto Scramble, Manual/3D Cube Input, or Free Timer. Toggle 'Practice mode' to test without saving.\n" +
+            "2. Stats: Sign in to save solves in SQLite, view your progression chart, and apply +2 or DNF penalties.\n" +
+            "You can view stats without logging in, but your data won't be saved on the server.\n" +
+            "3. WCA Events: Browse upcoming global or Italian competitions and mark the ones you like.",
+        faq_resources:
+            "📚 Where to Find Speedcubing Resources:\n" +
+            "Open the 'WCA Events' tab in the top bar to access our curated Resource Hub:\n" +
+            "• World Cube Association & Cubing Italy: official rules and local competitions.\n" +
+            "• J Perm Alg Trainer & SpeedCubeDB: CFOP algorithms (F2L, OLL, PLL) and fingertricks.\n" +
+            "• CubeSkills: video tutorials by world champion Feliks Zemdegs.\n" +
+            "\n" +
+            "🧊 Level up your Discord server with CubeFlow Bot! Link on the Events & Links section."
+    },
+    it: {
+        faq_app:
+            "🧭 Come funziona CubeFlow:\n" +
+            "1. Timer: Tieni premuta la BARRA SPAZIATRICE (o tocca il timer) finché diventa verde, poi rilascia. Puoi usare lo Scramble automatico, l'inserimento manuale/Cubo 3D o il Timer libero. Attiva 'Practice mode' per provare senza salvare.\n" +
+            "2. Stats: Accedi per salvare i tempi nel database SQLite, vedere il grafico dei progressi e gestire penalità +2 o DNF.\n" +
+            "Puoi visualizzare le statistiche anche senza fare il login ma attenzione: i tuoi dati non verranno salvati sul server.\n" +
+            "3. WCA Events: Scopri le prossime gare mondiali o italiane e segna quelle che ti interessano.",
+        faq_resources:
+            "📚 Dove trovare le risorse per imparare:\n" +
+            "Apri la scheda 'WCA Events' nella barra in alto per accedere al Resource Hub:\n" +
+            "• World Cube Association & Cubing Italy: regolamenti ufficiali e gare in Italia/nel mondo.\n" +
+            "• J Perm Alg Trainer & SpeedCubeDB: algoritmi CFOP (F2L, OLL, PLL) e fingertricks.\n" +
+            "• CubeSkills: video tutorial strutturati dal campione del mondo Feliks Zemdegs." +
+            "\n" +
+            "🧊 Porta il tuo server Discord al livello successivo con CubeFlow Bot! Link nella sezione Events & Links."
+    }
+};
+
 // 4. Chiamata al backend Python (POST /api/coach)
 async function queryCoachBackend({ action = 'chat', message = '' }) {
+    if (action === 'faq_app' || action === 'faq_resources') {
+        const langPack = OFFLINE_COACH_FAQS[coachLang] || OFFLINE_COACH_FAQS.en;
+        appendCoachMessage('bot', langPack[action]);
+        return;
+    }
+
     try {
         const res = await fetch(`${API_BASE}/coach`, {
             method: 'POST',
@@ -1377,8 +1419,8 @@ async function queryCoachBackend({ action = 'chat', message = '' }) {
         appendCoachMessage('bot', data.reply);
     } catch (err) {
         const errMsg = coachLang === 'it'
-            ? '😔 Il server è offline. Per poter usare il Coach AI deve essere avviato.'
-            : '😔 Server is offline. To use AI Coach it must be activated.';
+            ? '😔 Il server è offline. Per poter usare il Coach AI deve essere avviato.\n Puoi comunque usare i due pulsanti delle FAQ!'
+            : '😔 Server is offline. To use AI Coach it must be activated.\n You can still use the two FAQ buttons!';
         appendCoachMessage('bot', errMsg);
     }
 }
