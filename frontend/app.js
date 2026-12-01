@@ -693,6 +693,7 @@ authForm.addEventListener('submit', async (e) => {
         localStorage.setItem('cubeflow_user', JSON.stringify(currentUser));
         authForm.reset();
         updateAuthUI();
+        loadUserSolves();
         authModal.classList.add('hidden');
     } catch (err) {
         authMsg.className = 'validation-msg error';
@@ -700,11 +701,44 @@ authForm.addEventListener('submit', async (e) => {
     }
 });
 
-// Logout
-btnLogout.addEventListener('click', () => {
+// Azzera completamente tutto il sito (Timer, Stats, WCA Events, AI Coach)
+function resetAllAppState() {
     currentUser = null;
     localStorage.removeItem('cubeflow_user');
+
+    // 1. Azzera Timer e sessione
+    sessionSolves = [];
+    localStorage.removeItem('cubeflow_session_solves');
+    timerDisplay.innerHTML = typeof renderTimerValue === 'function' ? renderTimerValue(0) : '0.00';
+    updateStatsAndList();
+    if (currentMode === 'auto') generateScramble();
+
+    // 2. Azzera Stats
+    allSolves = [];
+    if (typeof renderStatsPage === 'function') renderStatsPage();
+
+    // 3. Azzera gare segnate in WCA Events
+    markedCompetitions = [];
+    localStorage.removeItem('cubeflow_marked_wca');
+    if (typeof renderWcaCompetitions === 'function') renderWcaCompetitions();
+
+    // 4. Azzera AI Coach
+    coachHistory = [];
+    coachLang = 'en';
+    coachInitialized = false;
+    localStorage.removeItem('cubeflow_coach_history');
+    localStorage.removeItem('cubeflow_coach_lang');
+    if (typeof coachMessages !== 'undefined' && coachMessages) coachMessages.innerHTML = '';
+
+    // 5. Torna alla schermata Timer
+    if (typeof switchMainView === 'function') switchMainView(navTimer, timerView);
+
     updateAuthUI();
+}
+
+// Logout
+btnLogout.addEventListener('click', () => {
+    resetAllAppState();
     authModal.classList.add('hidden');
 });
 
@@ -719,9 +753,7 @@ btnDeleteAccount.addEventListener('click', async () => {
             method: 'DELETE'
         });
         if (res.ok) {
-            currentUser = null;
-            localStorage.removeItem('cubeflow_user');
-            updateAuthUI();
+            resetAllAppState();
             authModal.classList.add('hidden');
             alert('Account deleted successfully.');
         }
