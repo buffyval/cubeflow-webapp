@@ -816,6 +816,11 @@ function formatSolveDate(isoString) {
     });
 }
 
+function cleanScrambleDisplay(scrambleStr) {
+    if (!scrambleStr) return '';
+    return scrambleStr.replace(/^\[(2x2|3x3|4x4)\]\s*/i, '');
+}
+
 function renderStatsPage() {
     const filteredSolves = getFilteredStatsSolves();
     const validSolves = filteredSolves.filter(s => s.penalty !== 'DNF');
@@ -832,14 +837,16 @@ function renderStatsPage() {
     if (filteredSolves.length === 0) {
         statsTableBody.innerHTML = `<tr><td colspan="5" class="empty-msg">No ${selectedStatsCube} solves recorded yet.</td></tr>`;
     } else {
-        statsTableBody.innerHTML = filteredSolves.map(s => `
+        statsTableBody.innerHTML = filteredSolves.map(s => {
+            const cleanScramble = cleanScrambleDisplay(s.scramble);
+            return `
             <tr>
                 <td class="date-cell">${formatSolveDate(s.createdAt)}</td>
                 <td class="mono-time">${formatSolveWithPenalty(s)}</td>
                 <td class="scramble-cell">
                     <div class="scramble-cell-wrapper">
-                        <span class="scramble-full-text">${s.scramble}</span>
-                        <button class="btn-copy-scramble" onclick="copyScrambleText(this, '${s.scramble.replace(/'/g, "\\'")}')" title="Copy scramble">Copy</button>
+                        <span class="scramble-full-text">${cleanScramble}</span>
+                        <button class="btn-copy-scramble" onclick="copyScrambleText(this, '${cleanScramble.replace(/'/g, "\\'")}')" title="Copy scramble">Copy</button>
                     </div>
                 </td>
                 <td>
@@ -853,7 +860,8 @@ function renderStatsPage() {
                     <button class="btn-text-danger" onclick="deleteSingleSolve(${s.id})">Delete</button>
                 </td>
             </tr>
-        `).join('');
+        `;
+        }).join('');
     }
 
     renderProgressionChart(filteredSolves);
@@ -1172,8 +1180,14 @@ const coachForm = document.getElementById('coach-form');
 const coachInput = document.getElementById('coach-input');
 const coachPrivacyNote = document.getElementById('coach-privacy-note');
 
-let coachLang = 'en'; // Parte sempre in inglese di default
+let coachLang = 'en'; // english default
 let coachInitialized = false;
+let coachHistory = JSON.parse(localStorage.getItem('cubeflow_coach_history')) || [];
+
+function saveCoachState() {
+    localStorage.setItem('cubeflow_coach_lang', coachLang);
+    localStorage.setItem('cubeflow_coach_history', JSON.stringify(coachHistory));
+}
 
 // 1. Cambio pagina unificato tra tutte e 4 le schede della navbar
 function switchMainView(targetNav, targetView) {
@@ -1240,9 +1254,10 @@ function renderCoachQuickButtons() {
     coachQuickActions.querySelectorAll('.quick-btn').forEach(btn => {
         btn.addEventListener('click', () => {
             if (btn.dataset.reset) {
-                initCoachChat();
-            } else if (btn.dataset.lang) {
-                coachLang = btn.dataset.lang;
+            resetCoachChat();
+        } else if (btn.dataset.lang) {
+            coachLang = btn.dataset.lang;
+                saveCoachState();
                 renderCoachQuickButtons();
                 const langConfirm = coachLang === 'it'
                     ? '🇮🇹 Lingua impostata su Italiano! Come posso aiutarti?'
@@ -1257,16 +1272,29 @@ function renderCoachQuickButtons() {
 }
 
 // 3. Stampa un messaggio (bolla) nella finestra chat
-function appendCoachMessage(sender, text) {
+function formatCoachMarkdown(text) {
+    const escaped = text
+        .replace(/&/g, '&')
+        .replace(/</g, '<')
+        .replace(/>/g, '>');
+    return escaped.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+}
+
+function appendCoachMessage(sender, text, save = true) {
     const bubble = document.createElement('div');
     bubble.className = `chat-bubble ${sender}`;
     const senderLabel = sender === 'bot'
         ? 'CubeFlow AI Coach'
         : (coachLang === 'it' ? 'Tu' : 'You');
 
-    bubble.innerHTML = `<span class="chat-sender">${senderLabel}</span>${text}`;
+    bubble.innerHTML = `<span class="chat-sender">${senderLabel}</span>${formatCoachMarkdown(text)}`;
     coachMessages.appendChild(bubble);
     coachMessages.scrollTop = coachMessages.scrollHeight;
+
+    if (save) {
+        coachHistory.push({ sender, text });
+        saveCoachState();
+    }
 }
 
 // 4. Chiamata al backend Python (POST /api/coach)
@@ -1296,7 +1324,20 @@ async function queryCoachBackend({ action = 'chat', message = '' }) {
 // 5. Avvio e Reset della chat
 function initCoachChat() {
     coachInitialized = true;
+    coachMessages.innerHTML = '';
+    renderCoachQuickButtons();
+
+    if (coachHistory.length > 0) {
+        coachHistory.forEach(msg => appendCoachMessage(msg.sender, msg.text, false));
+    } else {
+        queryCoachBackend({ action: 'welcome' });
+    }
+}
+
+function resetCoachChat() {
     coachLang = 'en';
+    coachHistory = [];
+    saveCoachState();
     coachMessages.innerHTML = '';
     renderCoachQuickButtons();
     queryCoachBackend({ action: 'welcome' });
