@@ -1418,7 +1418,8 @@ const OFFLINE_COACH_FAQS = {
             "**• World Cube Association & Cubing Italy**: official rules and local competitions.\n" +
             "**• J Perm Alg Trainer & SpeedCubeDB**: CFOP algorithms (F2L, OLL, PLL) and fingertricks.\n" +
             "**• CubeSkills**: video tutorials by world champion Feliks Zemdegs.\n" +
-            "**• csTimer**: professional web-based timer with advanced scrambles and session tools.\n\n" +
+            "**• csTimer**: professional web-based timer with advanced scrambles and session tools.\n" +
+            "**• WCA Live & WCA YouTube:** real-time competition results, World Championship livestreams, and official finals.\n\n" +
             "🧊 **Level up your Discord server with CubeFlow Bot!**\n" +
             "Link your account and get instant shoutouts every time you beat a PB and live alerts on your marked WCA competitions. Invite it now and let the records roll! 🏆\n" +
             "Link on the Events & Links section."
@@ -1436,7 +1437,8 @@ const OFFLINE_COACH_FAQS = {
             "**• World Cube Association & Cubing Italy**: regolamenti ufficiali e gare in Italia/nel mondo.\n" +
             "**• J Perm Alg Trainer & SpeedCubeDB**: algoritmi CFOP (F2L, OLL, PLL) e fingertricks.\n" +
             "**• CubeSkills**: video tutorial strutturati dal campione del mondo Feliks Zemdegs.\n" +
-            "**• csTimer**: timer professionale online con scramble avanzati e strumenti di sessione.\n\n" +
+            "**• csTimer**: timer professionale online con scramble avanzati e strumenti di sessione.\n" +
+            "**• WCA Live & WCA YouTube:** risultati delle gare in tempo reale, dirette dei mondiali e finali ufficiali.\n\n" +
             "🧊 **Porta il tuo server Discord al livello successivo con CubeFlow Bot!**\n" +
             "Collega il tuo account e ricevi subito messaggi ogni volta che batti un record e avvisi sulle tue gare WCA salvate. Invitalo ora e sfida i tuoi amici! 🏆\n" +
             "Link nella sezione Events & Links."
