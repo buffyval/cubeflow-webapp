@@ -1786,3 +1786,20 @@ body.solving-mode .timer-section {
     font-size: 0.95rem;
     line-height: 1.5;
 }
+
+/* Avviso server offline sotto il riquadro del grafico Stats */
+.chart-offline-notice {
+    width: 100%;
+    text-align: center;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    margin-top: -0.7rem;
+}
+
+.chart-offline-notice .offline-warning {
+    color: #fbbf24;
+}
+
+.chart-offline-notice .offline-safe {
+    color: var(--text-muted);
+}

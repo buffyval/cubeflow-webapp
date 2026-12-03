@@ -101,8 +101,8 @@
                 <span class="stat-value" id="stat-ao5">-</span>
             </div>
             <div class="stat-card">
-                <span class="stat-label">Solves</span>
-                <span class="stat-value" id="stat-count">0</span>
+                <span class="stat-label">Ao12 (Average of 12)</span>
+                <span class="stat-value" id="stat-ao12">-</span>
             </div>
         </section>
 
@@ -144,6 +144,10 @@
                     <strong id="stats-page-ao5">-</strong>
                 </div>
                 <div class="mini-pill">
+                    <span>Current Ao12</span>
+                    <strong id="stats-page-ao12">-</strong>
+                </div>
+                <div class="mini-pill">
                     <span>Total Solves</span>
                     <strong id="stats-page-count">0</strong>
                 </div>
@@ -155,6 +159,13 @@
             <canvas id="solves-chart"></canvas>
             <p id="chart-empty-msg" class="empty-msg hidden">Complete at least 2 valid solves to render the progression chart.</p>
         </section>
+
+        <!-- Avviso server offline (sotto il riquadro del grafico, visibile solo a server spento) -->
+        <p id="chart-offline-msg" class="chart-offline-notice hidden">
+            <span class="offline-warning">⚠️ If you are logged in and cannot see your progression chart, the server might be shutted down.</span><br>
+            <span class="offline-warning">While the server is offline, none of your solves will be saved permanently.</span><br>
+            <span class="offline-safe">But do not worry, your data is still saved.</span>
+        </p>
 
         <!-- Tabella Storico e Gestione CRUD (Penalità +2, DNF, Elimina) -->
         <section class="table-card">

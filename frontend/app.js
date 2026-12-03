@@ -30,7 +30,7 @@ const views = {
 const statLast = document.getElementById('stat-last');
 const statPb = document.getElementById('stat-pb');
 const statAo5 = document.getElementById('stat-ao5');
-const statCount = document.getElementById('stat-count');
+const statAo12 = document.getElementById('stat-ao12');
 const timesList = document.getElementById('times-list');
 const btnClear = document.getElementById('btn-clear');
 
@@ -376,14 +376,24 @@ function calculateAo5() {
     return formatTime(avgMs);
 }
 
+function calculateAo12() {
+    if (sessionSolves.length < 12) return '-';
+    const last12 = sessionSolves.slice(0, 12).map(s => getEffectiveTimeMs(s));
+    if (last12.filter(t => t === Infinity).length >= 2) return 'DNF';
+    last12.sort((a, b) => a - b);
+    const middle10 = last12.slice(1, 11);
+    const avgMs = middle10.reduce((acc, val) => acc + val, 0) / 10;
+    return formatTime(avgMs);
+}
+
 function updateStatsAndList() {
     localStorage.setItem('cubeflow_session_solves', JSON.stringify(sessionSolves));
-    statCount.textContent = sessionSolves.length;
 
     if (sessionSolves.length === 0) {
         statLast.textContent = '-';
         statPb.textContent = '-';
         statAo5.textContent = '-';
+        statAo12.textContent = '-';
         timesList.innerHTML = '<li class="empty-msg">No solves recorded yet. Do your first solve!</li>';
         return;
     }
@@ -392,6 +402,7 @@ function updateStatsAndList() {
     const bestMs = Math.min(...sessionSolves.map(s => s.timeMs));
     statPb.textContent = formatTime(bestMs);
     statAo5.textContent = calculateAo5();
+    statAo12.textContent = calculateAo12();
 
     timesList.innerHTML = sessionSolves.map((solve, idx) => `
         <li class="time-pill" title="Scramble: ${solve.scramble}">
@@ -843,6 +854,8 @@ function getFilteredStatsSolves() {
 }
 
 let solvesChartInstance = null;
+const chartOfflineMsg = document.getElementById('chart-offline-msg');
+let isServerOffline = false;
 
 // Calcola il tempo effettivo tenendo conto della penalità (+2 o DNF)
 function getEffectiveTimeMs(solve) {
@@ -885,6 +898,16 @@ function calculateGlobalAo5(filteredSolves) {
     return formatTime(avgMs);
 }
 
+function calculateGlobalAo12(filteredSolves) {
+    if (filteredSolves.length < 12) return '-';
+    const last12 = filteredSolves.slice(0, 12).map(s => getEffectiveTimeMs(s));
+    if (last12.filter(t => t === Infinity).length >= 2) return 'DNF';
+    last12.sort((a, b) => a - b);
+    const middle10 = last12.slice(1, 11);
+    const avgMs = middle10.reduce((acc, val) => acc + val, 0) / 10;
+    return formatTime(avgMs);
+}
+
 function formatSolveDate(isoString) {
     if (!isoString) return '-';
     const date = new Date(isoString);
@@ -912,6 +935,7 @@ function renderStatsPage() {
         document.getElementById('stats-page-pb').textContent = '-';
     }
     document.getElementById('stats-page-ao5').textContent = calculateGlobalAo5(filteredSolves);
+    document.getElementById('stats-page-ao12').textContent = calculateGlobalAo12(filteredSolves);
 
     if (filteredSolves.length === 0) {
         statsTableBody.innerHTML = `<tr><td colspan="5" class="empty-msg">No ${selectedStatsCube} solves recorded yet.</td></tr>`;
@@ -958,7 +982,7 @@ function copyScrambleText(btnElement, scrambleStr) {
     }, 1500);
 }
 
-function renderProgressionChart(filteredSolves = getFilteredStatsSolves()) {
+async function renderProgressionChart(filteredSolves = getFilteredStatsSolves()) {
     const chronologicalValid = [...filteredSolves].reverse().filter(s => s.penalty !== 'DNF');
 
     if (chronologicalValid.length < 2) {
@@ -968,77 +992,84 @@ function renderProgressionChart(filteredSolves = getFilteredStatsSolves()) {
             solvesChartInstance.destroy();
             solvesChartInstance = null;
         }
+    } else {
+        solvesChartCanvas.classList.remove('hidden');
+        chartEmptyMsg.classList.add('hidden');
+
+        const labels = chronologicalValid.map((_, i) => `#${i + 1}`);
+        const singleTimes = chronologicalValid.map(s => +(getEffectiveTimeMs(s) / 1000).toFixed(2));
+
+        const ao5Series = chronologicalValid.map((_, idx, arr) => {
+            if (idx < 4) return null;
+            const window5 = arr.slice(idx - 4, idx + 1).map(x => getEffectiveTimeMs(x)).sort((a, b) => a - b);
+            const avg3 = (window5[1] + window5[2] + window5[3]) / 3;
+            return +(avg3 / 1000).toFixed(2);
+        });
+
+        if (solvesChartInstance) solvesChartInstance.destroy();
+
+        solvesChartInstance = new Chart(solvesChartCanvas, {
+            type: 'line',
+            data: {
+                labels,
+                datasets: [
+                    {
+                        label: 'Single Solve (s)',
+                        data: singleTimes,
+                        borderColor: '#38bdf8',
+                        backgroundColor: 'rgba(56, 189, 248, 0.15)',
+                        tension: 0.3,
+                        pointRadius: 4
+                    },
+                    {
+                        label: 'Ao5 Trend (s)',
+                        data: ao5Series,
+                        borderColor: '#10b981',
+                        borderDash: [5, 5],
+                        tension: 0.35,
+                        pointRadius: 3
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { labels: { color: '#f1f5f9' } }
+                },
+                scales: {
+                    x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+                    y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.05)' } }
+                }
+            }
+        });
+    }
+
+    // Controlla se l'utente è LOGGATO e se il server Flask è SPENTO
+    const offlineBanner = document.getElementById('chart-offline-msg');
+    if (!offlineBanner) return;
+
+    if (!currentUser) {
+        offlineBanner.classList.add('hidden');
         return;
     }
 
-    solvesChartCanvas.classList.remove('hidden');
-    chartEmptyMsg.classList.add('hidden');
-
-    const labels = chronologicalValid.map((_, i) => `#${i + 1}`);
-    const singleTimes = chronologicalValid.map(s => +(getEffectiveTimeMs(s) / 1000).toFixed(2));
-
-    const ao5Series = chronologicalValid.map((_, idx, arr) => {
-        if (idx < 4) return null;
-        const window5 = arr.slice(idx - 4, idx + 1).map(x => getEffectiveTimeMs(x)).sort((a, b) => a - b);
-        const avg3 = (window5[1] + window5[2] + window5[3]) / 3;
-        return +(avg3 / 1000).toFixed(2);
-    });
-
-    if (solvesChartInstance) solvesChartInstance.destroy();
-
-    solvesChartInstance = new Chart(solvesChartCanvas, {
-        type: 'line',
-        data: {
-            labels,
-            datasets: [
-                {
-                    label: 'Single Solve (s)',
-                    data: singleTimes,
-                    borderColor: '#38bdf8',
-                    backgroundColor: 'rgba(56, 189, 248, 0.15)',
-                    tension: 0.3,
-                    pointRadius: 4
-                },
-                {
-                    label: 'Ao5 Trend (s)',
-                    data: ao5Series,
-                    borderColor: '#10b981',
-                    borderDash: [5, 5],
-                    tension: 0.35,
-                    pointRadius: 3
-                }
-            ]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: { labels: { color: '#f1f5f9' } }
-            },
-            scales: {
-                x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.05)' } },
-                y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.05)' } }
-            }
-        }
-    });
+    try {
+        await fetch(`${API_BASE}/users/${currentUser.id}/solves`);
+        // Server ACCESO -> nascondi l'avviso
+        offlineBanner.classList.add('hidden');
+    } catch (err) {
+        // Utente LOGGATO + Server SPENTO -> mostra l'avviso
+        offlineBanner.classList.remove('hidden');
+    }
 }
 
+// Aggiorna la penalità (OK, +2, DNF) senza lag anche a server offline
 async function updatePenalty(solveId, newPenalty) {
     const target = allSolves.find(s => s.id === solveId);
-    if (!target) return;
+    if (!target || target.penalty === newPenalty) return;
 
-    if (currentUser) {
-        try {
-            await fetch(`${API_BASE}/solves/${solveId}`, {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ penalty: newPenalty })
-            });
-        } catch (err) {
-            console.error('Failed to update penalty:', err);
-        }
-    }
-
+    // 1. Aggiorna subito i dati e l'interfaccia (zero lag)
     target.penalty = newPenalty;
     const sessionTarget = sessionSolves.find(s => s.id === solveId);
     if (sessionTarget) sessionTarget.penalty = newPenalty;
@@ -1049,17 +1080,24 @@ async function updatePenalty(solveId, newPenalty) {
 
     updateStatsAndList();
     renderStatsPage();
-}
 
-async function deleteSingleSolve(solveId) {
+    // 2. Sincronizza col backend solo se l'utente è loggato
     if (currentUser) {
         try {
-            await fetch(`${API_BASE}/solves/${solveId}`, { method: 'DELETE' });
+            await fetch(`${API_BASE}/solves/${solveId}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ penalty: newPenalty })
+            });
         } catch (err) {
-            console.error('Failed to delete solve:', err);
+            console.warn('Server offline: modifica penalità salvata solo localmente.', err);
         }
     }
+}
 
+// Elimina una singola solve senza lag anche a server offline
+async function deleteSingleSolve(solveId) {
+    // 1. Rimuovi subito dai dati e aggiorna l'interfaccia (zero lag)
     allSolves = allSolves.filter(s => s.id !== solveId);
     sessionSolves = sessionSolves.filter(s => s.id !== solveId);
 
@@ -1069,17 +1107,40 @@ async function deleteSingleSolve(solveId) {
 
     updateStatsAndList();
     renderStatsPage();
+
+    // 2. Sincronizza col backend solo se l'utente è loggato
+    if (currentUser) {
+        try {
+            await fetch(`${API_BASE}/solves/${solveId}`, {
+                method: 'DELETE'
+            });
+        } catch (err) {
+            console.warn('Server offline: eliminazione eseguita solo localmente.', err);
+        }
+    }
 }
 
 document.getElementById('btn-stats-clear-all').addEventListener('click', async () => {
     if (allSolves.length === 0) return;
-    if (!confirm('Delete all saved solves permanently from your account?')) return;
+
+    const confirmMsg = currentUser
+        ? 'Delete all saved solves permanently from your account?'
+        : 'Delete all solves from your current session?';
+
+    if (!confirm(confirmMsg)) return;
 
     if (currentUser) {
-        await Promise.all(
-            allSolves.map(s => fetch(`${API_BASE}/solves/${s.id}`, { method: 'DELETE' }))
-        );
+        try {
+            await Promise.all(
+                allSolves.map(s => fetch(`${API_BASE}/solves/${s.id}`, { method: 'DELETE' }))
+            );
+        } catch (err) {
+            console.warn('Server offline: solves cleared locally.', err);
+        }
+    } else {
+        localStorage.removeItem('cubeflow_session_solves');
     }
+
     allSolves = [];
     sessionSolves = [];
     updateStatsAndList();
@@ -1088,10 +1149,14 @@ document.getElementById('btn-stats-clear-all').addEventListener('click', async (
 
 // Carica lo storico tempi dal database SQLite quando l'utente è loggato
 async function loadUserSolves() {
-    if (!currentUser) return;
+    if (!currentUser) {
+        isServerOffline = false;
+        return;
+    }
     try {
         const res = await fetch(`${API_BASE}/users/${currentUser.id}/solves`);
         if (res.ok) {
+            isServerOffline = false;
             const dbSolves = await res.json();
             allSolves = dbSolves.map(s => ({
                 id: s.id,
@@ -1103,9 +1168,13 @@ async function loadUserSolves() {
             if (!statsView.classList.contains('hidden')) {
                 renderStatsPage();
             }
+        } else {
+            isServerOffline = true;
+            if (!statsView.classList.contains('hidden')) renderStatsPage();
         }
     } catch (err) {
-        console.error('Failed to load solves from backend:', err);
+        isServerOffline = true;
+        if (!statsView.classList.contains('hidden')) renderStatsPage();
     }
 }
 
