@@ -1803,3 +1803,55 @@ body.solving-mode .timer-section {
 .chart-offline-notice .offline-safe {
     color: var(--text-muted);
 }
+
+/* Toggle Mostra/Nascondi Password */
+.password-input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+}
+
+.password-input-wrapper input {
+    width: 100%;
+    padding-right: 2.6rem;
+}
+
+.btn-toggle-pwd {
+    position: absolute;
+    right: 0.75rem;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.2rem;
+    transition: color 0.2s ease;
+}
+
+.btn-toggle-pwd:hover {
+    color: var(--accent);
+}
+
+/* Validazione Scramble Manuale */
+.manual-input-wrapper {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.manual-input-wrapper input.input-invalid {
+    border-color: var(--ready-red) !important;
+    box-shadow: 0 0 10px rgba(244, 63, 94, 0.25);
+}
+
+.manual-error-msg {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--ready-red);
+    text-align: left;
+    padding-left: 0.25rem;
+}

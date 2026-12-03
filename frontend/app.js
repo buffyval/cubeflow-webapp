@@ -16,7 +16,53 @@ toggleIgnoreSolve.addEventListener('change', () => {
 
 const scrambleText = document.getElementById('scramble-text');
 const btnNewScramble = document.getElementById('btn-new-scramble');
+
 const manualInput = document.getElementById('manual-input');
+const manualScrambleError = document.getElementById('manual-scramble-error');
+
+// Valida la notazione WCA
+function isValidWCAScramble(rawInput) {
+    const trimmed = rawInput.trim();
+    if (!trimmed) return false;
+
+    const moves = trimmed.split(/\s+/);
+    const wcaMovePattern = /^([RLUDFB]w?|[rludfb])(2|')?$/;
+
+    return moves.every(move => wcaMovePattern.test(move));
+}
+
+function validateAndConfirmManualScramble() {
+    const raw = manualInput.value.trim();
+
+    if (!isValidWCAScramble(raw)) {
+        manualInput.classList.add('input-invalid');
+        manualScrambleError.textContent = 'Invalid input.';
+        manualScrambleError.classList.remove('hidden');
+        return false;
+    }
+
+    // Input valido: normalizza gli spazi, nascondi l'errore e togli il focus così puoi usare la Spacebar
+    manualInput.value = raw.split(/\s+/).join(' ');
+    manualInput.classList.remove('input-invalid');
+    manualScrambleError.classList.add('hidden');
+    manualInput.blur();
+    return true;
+}
+
+// Conferma premendo Invio (Enter)
+manualInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+        e.preventDefault();
+        validateAndConfirmManualScramble();
+    }
+});
+
+// Nasconde l'errore rosso mentre l'utente corregge il testo
+manualInput.addEventListener('input', () => {
+    manualInput.classList.remove('input-invalid');
+    manualScrambleError.classList.add('hidden');
+});
+
 const modeButtons = document.querySelectorAll('.mode-btn');
 
 // Viste Scramble
@@ -318,7 +364,10 @@ window.addEventListener('pointercancel', (e) => {
 async function recordSolve(ms) {
     let usedScramble = 'Free Timer';
     if (currentMode === 'auto') usedScramble = `[${currentCubeType}] ${currentScramble}`;
-    if (currentMode === 'manual') usedScramble = solutionMovesText.textContent || '3D Custom Setup';
+    if (currentMode === 'manual') {
+        const manualAlg = manualInput.value.trim() || solutionMovesText.textContent || '3D Custom Setup';
+        usedScramble = `[${currentCubeType}] ${manualAlg}`;
+    }
 
     const roundedMs = Math.round(ms);
 
@@ -655,6 +704,19 @@ const authEmailGroup = document.getElementById('auth-email-group');
 const authEmailInput = document.getElementById('auth-email');
 const authUsernameInput = document.getElementById('auth-username');
 const authPasswordInput = document.getElementById('auth-password');
+
+const btnTogglePassword = document.getElementById('btn-toggle-password');
+const eyeIconOpen = document.getElementById('eye-icon-open');
+const eyeIconClosed = document.getElementById('eye-icon-closed');
+
+btnTogglePassword.addEventListener('click', () => {
+    const isHidden = authPasswordInput.type === 'password';
+    authPasswordInput.type = isHidden ? 'text' : 'password';
+    eyeIconOpen.classList.toggle('hidden', !isHidden);
+    eyeIconClosed.classList.toggle('hidden', isHidden);
+    btnTogglePassword.title = isHidden ? 'Hide password' : 'Show password';
+});
+
 const btnAuthSubmit = document.getElementById('btn-auth-submit');
 const authMsg = document.getElementById('auth-msg');
 const btnLogout = document.getElementById('btn-logout');
@@ -686,6 +748,9 @@ btnAuth.addEventListener('click', () => {
     btnAuth.blur();
     authMsg.textContent = '';
     authMsg.className = 'validation-msg';
+    authPasswordInput.type = 'password';
+    eyeIconOpen.classList.add('hidden');
+    eyeIconClosed.classList.remove('hidden');
     updateAuthUI();
     authModal.classList.remove('hidden');
 });
