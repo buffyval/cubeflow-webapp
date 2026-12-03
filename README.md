@@ -1,2 +1,134 @@
-# rubikcube-chronospeed-webapp
-Full-stack web application (Python/Flask + JavaScript) for speedcubing: a timer with a scramble generator, personal statistics tracking, and competition/event management. Exam project for the Web Technologies course (Academic Year 2026-27).
+# 🧊 CubeFlow — Speedcubing Timer, Analytics & Community Companion
+
+**CubeFlow** is a full-stack web application designed for speedcubers to time their solves, analyze their statistical progression, discover official World Cube Association (WCA) competitions and connecting with a companion Discord bot for real-time personal best and event notifications.
+
+Developed as an individual project for the **"Tecnologie Web" (AA 2026–2027)** course at **UNIMORE** (Università degli Studi di Modena e Reggio Emilia).
+
+---
+
+## 📑 Index of Contents
+
+### [🎯 Project Goal](#-project-goal)
+### [🏗️ Architecture choices](#️-architecture-choices)
+### [🚀 Getting Started (Installation & Running)](#-getting-started-installation--running)
+### [🤖 AI Tools Usage Declaration](#-ai-tools-usage-declaration)
+### [🌐 Live Demo & Presentation](#-live-demo--presentation)
+#### [📄 License](#-license)
+
+---
+
+## 🎯 Project Goal
+
+**CubeFlow** addresses the need to unify speedcubing timing and training, performance tracking and WCA competition monitoring into a single platform:
+
+1. **Multi-Mode Timer:** WCA scrambles (`2x2`, `3x3`, `4x4`), manual algorithm input, an interactive **3D cube configurator** solved via Kociemba's algorithm (for the *3x3* cube), free timer and a **Practice Mode toggle** that bypasses persistence.
+2. **Persistent Analytics:** Stores atomic solve records in a relational SQLite database with official penalty management (`OK`, `+2`, `DNF`) and real-time computation of Personal Bests (PB), `Ao5`(Average of 5), `Ao12`(Average of 12) and progression charts.
+3. **External APIs & Notifications:** Fetches live competition data from the **WCA REST API**, provides a bilingual **AI Coach** (Gemini API + database queries) and integrates a standalone **Discord Bot** for real-time *PB* and competition alerts.
+
+<p align="center">
+  <img src="docs/assets/collage_cubeflow_layout.jpg" alt="CubeFlow Preview" width="500">
+</p>
+
+## 🏗️ Architecture choices
+
+CubeFlow follows a decoupled **Client–Server RESTful Architecture** paired with an independent **Background Worker** for Discord bot notifications:
+
+- **Frontend (HTML5, CSS3, Vanilla JS, Chart.js, cubejs):** Client-side Single Page Application (SPA) managing 4 views (*Timer*, *Stats*, *Events & Links*, *AI Coach*) without page reloads. Avoiding heavy frameworks (such as React) eliminates the build step, ensures millisecond precision and allows direct static deployment on GitHub Pages with `localStorage` fallback when the backend is offline.
+- **Backend API (Python 3, Flask, Flask-CORS):** Lightweight micro-framework exposing JSON RESTful APIs (`/api/register`, `/api/login`, `/api/solves`, `/api/users/<id>/marked`, `/api/coach`), cleanly separating business logic from graphics.
+- **Database & ORM (SQLite, SQLAlchemy 2.0, Flask-Migrate):** Serverless relational database in a single file with foreign keys. Solves are stored as atomic records rather than pre-computed averages so that *PB*, *Ao5*, and *Ao12* remain consistent even after edits or deletions.
+- **Security:** Cryptographic password hashing and isolation of secret keys in files excluded from Git.
+- **Discord Bot:** Standalone background process in read-only mode and saving channel subscriptions in its own local database, preventing write conflicts with Flask.
+
+---
+
+## 🚀 Getting Started (Installation & Running)
+
+### Prerequisites
+- **Python 3.10+** and **pip**
+- **Git** and a modern web browser
+- *(Optional)* A **Google Gemini API Key** (for free-text AI Coach) and a **Discord Bot Token**
+
+### Clone & Setup Backend
+#### 1. Clone the repository
+```bash
+git clone https://github.com/buffyval/cubeflow-webapp.git
+```
+#### 2. Navigate to the backend directory and activate venv
+```bash
+cd cubeflow-webapp/backend
+python -m venv .venv
+```
+Windows: `.venv\Scripts\activate` | macOS/Linux: `source .venv/bin/activate`
+#### 3. Install pip
+```bash
+pip install -r requirements.txt
+```
+#### 4. Upgrade the database
+```bash
+flask db upgrade
+```
+#### 5. Start the application
+```bash
+python app.py
+```
+#### Optional
+Create `backend/.env` with *GEMINI_API_KEY=your_key_code* before running the application.
+
+⚠️ The .env file must be ignored by git. Check in the `.gitignore`.
+
+
+### Run Frontend
+#### 1. Start a local HTTP server
+```bash
+python -m http.server 5500 --directory frontend
+```
+The frontend will be available at http://localhost:5500.
+ >You can also click on the online link https://buffyval.github.io/rubikcube-chronospeed-webapp/frontend/index.html.
+
+### Run Discord Bot *(Optional)*
+#### 1. Navigate to the bot directory and install dependecies
+```bash
+cd discord_bot
+pip install -r requirements.txt
+```
+#### 2. Configure the bot token
+Visit https://discord.com/developers to create and activate your bot. Write the key in the .env file (created before for the Gemini API key) "*DISCORD_BOT_TOKEN=your_discord_bot_token*".
+
+⚠️ Be careful! The Discord developers dashboard will show you the key only once. If you loose it you must reset the token (the bot will be restarted too).
+
+#### 3. Start the bot
+```bash
+python bot.py
+```
+
+---
+
+## 🤖 AI Tools Usage Declaration
+ 
+It is hereby declared that for the development of this software project, the author made use of the following Generative Artificial Intelligence tools:
+- **Google Gemini** (used as a tutoring assistant for architectural brainstorming, debugging support, CSS styling refinements and code structuring explanations).  
+
+#### Remain entirely the product of the author's original work:
+- The software architecture and the business logic
+- The overall concept, user convenience features (such as the interactive 3D cube configurator, Practice Mode toggle, penalty management, bilingual AI Coach workflow, and Discord companion notifications)
+- Functional logic
+- Every UI/UX design choice is made with awareness and precision.
+
+The author declares that they have personally reviewed, tested, and verified the functional and security aspects of all generated code. **Assuming full and personal responsibility for the submitted project**.
+
+---
+
+## 🌐 Live Demo & Presentation
+
+- **Live Frontend Demo (GitHub Pages):** 👉 https://buffyval.github.io/cubeflow-webapp/
+
+  >*(Note: Timer, 3D Cube Solver, local Stats, WCA Events feed, and offline AI Coach FAQs work directly in the browser; account login, SQLite persistence, and Discord alerts require running the local Python backend and bot.)*
+- **Project Presentation (PDF):** [View Slides](presentazione.pdf) *(upload the presentation file before exam booking)*
+
+---
+
+## 📄 License
+
+This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
+
+![CubeFlow banner](docs/assets/CubeFlow_bot_banner.png)
