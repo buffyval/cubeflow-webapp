@@ -2,6 +2,13 @@ from flask import Flask, request, jsonify
 from flask_cors import CORS
 from flask_migrate import Migrate
 from werkzeug.security import generate_password_hash, check_password_hash
+
+import re
+from email_validator import validate_email, EmailNotValidError, caching_resolver
+
+dns_resolver = caching_resolver(timeout=2)
+USERNAME_REGEX = re.compile(r"^[a-zA-Z0-9_.]{3,30}$")
+
 from models import db, User, Solve, MarkedEvent
 
 import os
@@ -42,6 +49,21 @@ def register():
 
     if not username or not email or not password:
         return jsonify({"error": "All fields are required"}), 400
+
+    if not USERNAME_REGEX.match(username):
+        return jsonify({
+            "error": "Username must be 3-30 characters and contain only letters, numbers, underscores (_), and dots (.)"
+        }), 400
+
+    try:
+        email_info = validate_email(
+            email,
+            check_deliverability=True,
+            dns_resolver=dns_resolver
+        )
+        email = email_info.normalized
+    except EmailNotValidError as e:
+        return jsonify({"error": f"Invalid email: {str(e)}"}), 400
 
     existing = db.session.scalar(
         db.select(User).where((User.username == username) | (User.email == email))

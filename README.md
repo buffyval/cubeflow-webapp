@@ -83,7 +83,7 @@ Create `backend/.env` with *GEMINI_API_KEY=your_key_code* before running the app
 python -m http.server 5500 --directory frontend
 ```
 The frontend will be available at http://localhost:5500.
- >You can also click on the online link https://buffyval.github.io/rubikcube-chronospeed-webapp/frontend/index.html.
+ >You can also click on the online link https://buffyval.github.io/cubeflow-webapp/.
 
 ### Run Discord Bot *(Optional)*
 #### 1. Navigate to the bot directory and install dependecies
