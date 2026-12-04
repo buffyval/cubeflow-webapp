@@ -36,7 +36,7 @@ CubeFlow follows a decoupled **Client–Server RESTful Architecture** paired wit
 - **Frontend (HTML5, CSS3, Vanilla JS, Chart.js, cubejs):** Client-side Single Page Application (SPA) managing 4 views (*Timer*, *Stats*, *Events & Links*, *AI Coach*) without page reloads. Avoiding heavy frameworks (such as React) eliminates the build step, ensures millisecond precision and allows direct static deployment on GitHub Pages with `localStorage` fallback when the backend is offline.
 - **Backend API (Python 3, Flask, Flask-CORS):** Lightweight micro-framework exposing JSON RESTful APIs (`/api/register`, `/api/login`, `/api/solves`, `/api/users/<id>/marked`, `/api/coach`), cleanly separating business logic from graphics.
 - **Database & ORM (SQLite, SQLAlchemy 2.0, Flask-Migrate):** Serverless relational database in a single file with foreign keys. Solves are stored as atomic records rather than pre-computed averages so that *PB*, *Ao5*, and *Ao12* remain consistent even after edits or deletions.
-- **Security:** Cryptographic password hashing and isolation of secret keys in files excluded from Git.
+- **Security & Input Validation:** Cryptographic password hashing (`werkzeug.security`), isolation of secret keys in `.env` files excluded from Git, and dual client/server registration validation (regex-enforced usernames and email syntax/DNS domain verification via `email-validator`).
 - **Discord Bot:** Standalone background process in read-only mode and saving channel subscriptions in its own local database, preventing write conflicts with Flask.
 
 ---
@@ -58,12 +58,14 @@ git clone https://github.com/buffyval/cubeflow-webapp.git
 cd cubeflow-webapp/backend
 python -m venv .venv
 ```
-Windows: `.venv\Scripts\activate` | macOS/Linux: `source .venv/bin/activate`
-#### 3. Install pip
+- Windows (PowerShell): `.venv\Scripts\activate`
+>If blocked run `Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser` first.
+- macOS/Linux: `source .venv/bin/activate`
+#### 3. Install dependencies
 ```bash
 pip install -r requirements.txt
 ```
-#### 4. Upgrade the database
+#### 4. Initialize the database
 ```bash
 flask db upgrade
 ```
@@ -71,35 +73,48 @@ flask db upgrade
 ```bash
 python app.py
 ```
+The REST API will be running at http://127.0.0.1:5000.
 #### Optional
 Create `backend/.env` with *GEMINI_API_KEY=your_key_code* before running the application.
 
-⚠️ The .env file must be ignored by git. Check in the `.gitignore`.
+⚠️ The .env file must be ignored by git. Check the `.gitignore`.
 
 
 ### Run Frontend
+If you are still inside `cubeflow-webapp/backend`, return to the root folder with `cd ..` and open a second terminal in the repository root.
 #### 1. Start a local HTTP server
 ```bash
 python -m http.server 5500 --directory frontend
 ```
 The frontend will be available at http://localhost:5500.
- >You can also click on the online link https://buffyval.github.io/cubeflow-webapp/.
+ >You can also access the static frontend online via GitHub Pages: https://buffyval.github.io/cubeflow-webapp/.
 
-### Run Discord Bot *(Optional)*
-#### 1. Navigate to the bot directory and install dependecies
+### *(Optional)* Run Discord Bot
+#### 1. Navigate to the bot directory and install dependencies
 ```bash
 cd discord_bot
 pip install -r requirements.txt
 ```
 #### 2. Configure the bot token
-Visit https://discord.com/developers to create and activate your bot. Write the key in the .env file (created before for the Gemini API key) "*DISCORD_BOT_TOKEN=your_discord_bot_token*".
+Visit https://discord.com/developers to create and activate your bot. Add the key to discord_bot/.env (or in backend/.env) *DISCORD_BOT_TOKEN=your_discord_bot_token*.
 
-⚠️ Be careful! The Discord developers dashboard will show you the key only once. If you loose it you must reset the token (the bot will be restarted too).
+⚠️ Be careful! The Discord developers dashboard will show you the key only once. If you lose it you must reset the token and restart the bot.
 
 #### 3. Start the bot
 ```bash
 python bot.py
 ```
+#### 4. Add the bot on your server
+In the Discord Developer Portal:
+- Go to *OAuth2 → URL Generator*
+- Select *Scopes* (*bot and applications.commands*)
+- Check *Send Messages* and *Read Message History* under *Bot Permissions*
+- Copy the Generated URL, open it in your browser and select the Discord server and channel where you want to add the bot.
+
+Once the bot is online in your server:
+- Type `/activate` in any Discord text channel to get instructions. 
+- Type `/user <cubeflow-username>` to receive real-time PB and marked WCA event notifications.
+- Type `/unuser <cubeflow-username>` to disconnect notifications for that account.
 
 ---
 
