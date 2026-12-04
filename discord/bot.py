@@ -121,26 +121,10 @@ bot = CubeFlowBot()
 async def on_ready():
     print(f"✅ Discord Bot connected as {bot.user}!")
 
-
-@bot.event
-async def on_guild_join(guild: discord.Guild):
-    target_channel = discord.utils.get(guild.text_channels, name="cubeflow")
-    if target_channel is None and guild.system_channel and guild.system_channel.permissions_for(guild.me).send_messages:
-        target_channel = guild.system_channel
-    if target_channel is None:
-        for ch in guild.text_channels:
-            if ch.permissions_for(guild.me).send_messages:
-                target_channel = ch
-                break
-
-    if target_channel:
-        await target_channel.send(WELCOME_INSTRUCTIONS)
-
-
-@bot.event
-async def on_guild_channel_create(channel: discord.abc.GuildChannel):
-    if isinstance(channel, discord.TextChannel) and channel.permissions_for(channel.guild.me).send_messages:
-        await channel.send(WELCOME_INSTRUCTIONS)
+# Slash command: /activate
+@bot.tree.command(name="activate", description="Activate CubeFlow Bot in this channel and view setup instructions")
+async def activate_bot(interaction: discord.Interaction):
+    await interaction.response.send_message(WELCOME_INSTRUCTIONS)
 
 
 # Slash command: /user <username>
