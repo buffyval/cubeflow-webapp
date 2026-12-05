@@ -138,7 +138,7 @@ The author declares that they have personally reviewed, tested, and verified the
 - **Live Frontend Demo (GitHub Pages):** 👉 https://buffyval.github.io/cubeflow-webapp/
 
   >*(Note: Timer, 3D Cube Solver, local Stats, WCA Events feed, and offline AI Coach FAQs work directly in the browser; account login, SQLite persistence, and Discord alerts require running the local Python backend and bot.)*
-- **Project Presentation (PDF):** [View Slides](presentazione.pdf) *(upload the presentation file before exam booking)*
+- **Project Presentation (PDF):** [View Slides](presentazione.pdf) *(the file still needs to be uploaded)*
 
 ---
 
