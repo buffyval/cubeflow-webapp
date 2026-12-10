@@ -6,14 +6,14 @@ Developed as an individual project for the **"Tecnologie Web" (AA 2026–2027)**
 
 ---
 
-## 📑 Index of Contents
+### 📑 Index of Contents
 
-### [🎯 Project Goal](#-project-goal)
-### [🏗️ Architecture choices](#️-architecture-choices)
-### [🚀 Getting Started (Installation & Running)](#-getting-started-installation--running)
-### [🤖 AI Tools Usage Declaration](#-ai-tools-usage-declaration)
-### [🌐 Live Demo & Presentation](#-live-demo--presentation)
-#### [📄 License](#-license)
+- [🎯 Project Goal](#-project-goal)
+- [🏗️ Architecture choices](#️-architecture-choices)
+- [🚀 Getting Started (Installation & Running)](#-getting-started-installation--running)
+- [🤖 AI Tools Usage Declaration](#-ai-tools-usage-declaration)
+- [🌐 Live Demo & Presentation](#-live-demo--presentation)
+- [📄 License](#-license)
 
 ---
 
@@ -29,11 +29,13 @@ Developed as an individual project for the **"Tecnologie Web" (AA 2026–2027)**
   <img src="docs/assets/collage_cubeflow_layout.jpg" alt="CubeFlow Preview" width="500">
 </p>
 
+---
+
 ## 🏗️ Architecture choices
 
 CubeFlow follows a decoupled **Client–Server RESTful Architecture** paired with an independent **Background Worker** for Discord bot notifications:
 
-- **Frontend (HTML5, CSS3, Vanilla JS, Chart.js, cubejs):** Client-side Single Page Application (SPA) managing 4 views (*Timer*, *Stats*, *Events & Links*, *AI Coach*) without page reloads. Avoiding heavy frameworks (such as React) eliminates the build step, ensures millisecond precision and allows direct static deployment on GitHub Pages with `localStorage` fallback when the backend is offline.
+- **Frontend (HTML5, CSS3, Vanilla JS, Chart.js, cubejs):** Client-side Single Page Application (SPA) managing 4 views (*Timer*, *Stats*, *Events & Links*, *AI Coach*) without page reloads. Avoiding heavy frameworks eliminates the build step, ensures millisecond precision and allows direct static deployment on GitHub Pages with `localStorage` fallback when the backend is offline.
 - **Backend API (Python 3, Flask, Flask-CORS):** Lightweight micro-framework exposing JSON RESTful APIs (`/api/register`, `/api/login`, `/api/solves`, `/api/users/<id>/marked`, `/api/coach`), cleanly separating business logic from graphics.
 - **Database & ORM (SQLite, SQLAlchemy 2.0, Flask-Migrate):** Serverless relational database in a single file with foreign keys. Solves are stored as atomic records rather than pre-computed averages so that *PB*, *Ao5*, and *Ao12* remain consistent even after edits or deletions.
 - **Security & Input Validation:** Cryptographic password hashing (`werkzeug.security`), isolation of secret keys in `.env` files excluded from Git, and dual client/server registration validation (regex-enforced usernames and email syntax/DNS domain verification via `email-validator`).
@@ -138,7 +140,7 @@ The author declares that they have personally reviewed, tested, and verified the
 - **Live Frontend Demo (GitHub Pages):** 👉 https://buffyval.github.io/cubeflow-webapp/
 
   >*(Note: Timer, 3D Cube Solver, local Stats, WCA Events feed, and offline AI Coach FAQs work directly in the browser; account login, SQLite persistence, and Discord alerts require running the local Python backend and bot.)*
-- **Project Presentation (PDF):** [View Slides](presentazione.pdf) *(the file still needs to be uploaded)*
+- **Project Presentation:** [View Slides (pdf)](cubeflow_presentazione.pdf) or [View presentation (pptx)](cubeflow_presentazione.pptx) *(the files still need to be uploaded)*
 
 ---
 
