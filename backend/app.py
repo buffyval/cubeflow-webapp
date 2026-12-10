@@ -33,7 +33,7 @@ db.init_app(app)
 migrate = Migrate(app, db)
 
 
-# --- ROTTA DI CONTROLLO ---
+# --- VERIFICA SE IL SERVER È IN LINEA ---
 @app.route("/api/status", methods=["GET"])
 def status():
     return jsonify({"status": "online", "message": "CubeFlow Backend Ready"})
@@ -95,7 +95,7 @@ def login():
     return jsonify({"message": "Login successful", "user": user.to_dict()}), 200
 
 
-# --- OPERAZIONI CRUD SUI TEMPI (Slide 2: add, get, scalars, delete, commit) ---
+# --- OPERAZIONI CRUD SUI TEMPI ---
 
 # CREATE: Salva un nuovo tempo
 @app.route("/api/solves", methods=["POST"])
@@ -181,7 +181,7 @@ def delete_user(user_id):
 @app.route("/api/coach", methods=["POST"])
 def ai_coach():
     data = request.get_json() or {}
-    lang = data.get("lang", "en")  # "en" o "it"
+    lang = data.get("lang", "en")
     action = data.get("action", "chat")  # "welcome" | "faq_app" | "faq_resources" | "stats" | "chat"
     message = data.get("message", "").strip()
     user_id = data.get("user_id")

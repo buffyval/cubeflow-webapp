@@ -3,7 +3,7 @@ from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import ForeignKey, String, Integer, DateTime
 from sqlalchemy.orm import Mapped, mapped_column
 
-# Istanza globale di SQLAlchemy (come nella Slide 6)
+# Istanza globale di SQLAlchemy
 db = SQLAlchemy()
 
 
@@ -15,7 +15,7 @@ class User(db.Model):
     email: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)
     password_hash: Mapped[str] = mapped_column(String(256), nullable=False)
 
-    # Relazione 1-a-molti: un utente ha molti tempi (Slide 3 e 6)
+    # Relazione 1-a-molti: un utente ha molti tempi
     solves: Mapped[list["Solve"]] = db.relationship(
         back_populates="user", cascade="all, delete-orphan"
     )
@@ -34,12 +34,12 @@ class Solve(db.Model):
     id: Mapped[int] = mapped_column(primary_key=True)
     time_ms: Mapped[int] = mapped_column(Integer, nullable=False)
     scramble: Mapped[str] = mapped_column(String(255), nullable=False)
-    penalty: Mapped[str] = mapped_column(String(10), default="OK", nullable=False)  # "OK", "+2", "DNF"
+    penalty: Mapped[str] = mapped_column(String(10), default="OK", nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, default=lambda: datetime.now(timezone.utc), nullable=False
     )
 
-    # Chiave esterna verso users.id (Slide 3)
+    # Chiave esterna verso users.id
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
     user: Mapped["User"] = db.relationship(back_populates="solves")
 
