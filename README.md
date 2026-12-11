@@ -41,6 +41,13 @@ CubeFlow follows a decoupled **Client–Server RESTful Architecture** paired wit
 - **Security & Input Validation:** Cryptographic password hashing (`werkzeug.security`), isolation of secret keys in `.env` files excluded from Git, and dual client/server registration validation (regex-enforced usernames and email syntax/DNS domain verification via `email-validator`).
 - **Discord Bot:** Standalone background process in read-only mode and saving channel subscriptions in its own local database, preventing write conflicts with Flask.
 
+> There are also files, libraries and URL included for the purpose of making the server independent via a deployment on Render, though these are NOT currently in use. They have not been deleted because they cause no issues when running locally.
+>- `backend/Procfile`: Contains the line *gunicorn app:app*, to launch Flask using a production server instead of the built-in development server.
+>- In `backend/requirements.txt`: Two additional libraries have been included:
+>`gunicorn` (the production HTTP server for Flask) and `psycopg2-binary` (the driver for connecting to a cloud-based PostgreSQL database, replacing SQLite).
+>- In `app.py`: Dynamic URL configuration *postgresql://* which continues using *app.db* in local.
+>- To complete the migration to the cloud, all that remained was to update `API_BASE` in `frontend/app.js` with the public URL from Render and modify `discord_bot/bot.py` to read from the HTTP API instead of the local `app.db` file.
+
 ---
 
 ## 🚀 Getting Started (Installation & Running)
@@ -140,7 +147,9 @@ The author declares that they have personally reviewed, tested, and verified the
 - **Live Frontend Demo (GitHub Pages):** 👉 https://buffyval.github.io/cubeflow-webapp/
 
   >*(Note: Timer, 3D Cube Solver, local Stats, WCA Events feed, and offline AI Coach FAQs work directly in the browser; account login, SQLite persistence, and Discord alerts require running the local Python backend and bot.)*
-- **Project Presentation:** [View Slides (pdf)](cubeflow_presentazione.pdf) or [View presentation (pptx)](cubeflow_presentazione.pptx) *(the files still need to be uploaded)*
+- **Project Presentation:** [View Slides (pdf)](cubeflow_presentazione.pdf) or [View presentation (pptx)](CubeFlow_presentazione.pptx)
+> If you want to see more:
+> - ***Very* detailed explanation of the main folders and files code:** [View Notion Page](https://ossified-gazelle-118.notion.site/Documentazione-progetto-TW-41a865e402328063b85ce389f7c53c11?source=copy_link)
 
 ---
 
