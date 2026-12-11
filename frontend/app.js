@@ -890,7 +890,7 @@ updateAuthUI();
 
 
 // =========================================================
-// 5. STATS VIEW, CHART.JS & CRUD PENALTIES
+// 6. STATS VIEW, CHART.JS & CRUD PENALTIES
 // =========================================================
 const navTimer = document.getElementById('nav-timer');
 const navStats = document.getElementById('nav-stats');
@@ -1248,7 +1248,7 @@ loadUserSolves();
 
 
 // =========================================================
-// 6. WCA EVENTS & SPEEDCUBING RESOURCE HUB
+// 7. WCA EVENTS & SPEEDCUBING RESOURCE HUB
 // =========================================================
 const navWca = document.getElementById('nav-wca');
 const wcaView = document.getElementById('wca-view');
@@ -1410,7 +1410,7 @@ function renderWcaCompetitions() {
 }
 
 // =========================================================
-// 7. AI COACH CHATBOT (BILINGUAL EN/IT + FAQ + DB STATS)
+// 8. AI COACH CHATBOT (BILINGUAL EN/IT + FAQ + DB STATS)
 // =========================================================
 const navCoach = document.getElementById('nav-coach');
 const coachView = document.getElementById('coach-view');
