@@ -148,7 +148,7 @@ The author declares that they have personally reviewed, tested, and verified the
 
   >*(Note: Timer, 3D Cube Solver, local Stats, WCA Events feed, and offline AI Coach FAQs work directly in the browser; account login, SQLite persistence, and Discord alerts require running the local Python backend and bot.)*
 - **Project Presentation:** [View Slides (pdf)](docs/presentation/cubeflow_presentazione.pdf) or [View presentation (pptx)](docs/presentation/CubeFlow_presentazione.pptx)
-> If you want to see more:
+> If you want to see more *(optional)*:
 > - ***Very* detailed explanation of the main folders and files code:** [View Notion Page](https://ossified-gazelle-118.notion.site/Documentazione-progetto-TW-41a865e402328063b85ce389f7c53c11?source=copy_link)
 
 ---
