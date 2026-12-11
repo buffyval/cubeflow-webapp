@@ -9,6 +9,7 @@ const ignoreWrapper = document.getElementById('ignore-wrapper');
 // Impedisce che cliccare o toccare nella zona dell'interruttore avvii il cronometro
 ignoreWrapper.addEventListener('mousedown', (e) => e.stopPropagation());
 ignoreWrapper.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
+ignoreWrapper.addEventListener('pointerdown', (e) => e.stopPropagation());
 toggleIgnoreSolve.addEventListener('change', () => {
     toggleIgnoreSolve.blur(); // FONDAMENTALE: toglie il focus così la Spacebar non lo tocca mai!
     ignoreWrapper.classList.toggle('active-practice', toggleIgnoreSolve.checked);
@@ -1186,28 +1187,34 @@ async function deleteSingleSolve(solveId) {
 }
 
 document.getElementById('btn-stats-clear-all').addEventListener('click', async () => {
-    if (allSolves.length === 0) return;
+    const filteredSolves = getFilteredStatsSolves();
+    if (filteredSolves.length === 0) return;
 
     const confirmMsg = currentUser
-        ? 'Delete all saved solves permanently from your account?'
-        : 'Delete all solves from your current session?';
+        ? `Delete all saved ${selectedStatsCube} solves permanently from your account?`
+        : `Delete all ${selectedStatsCube} solves from your current session?`;
 
     if (!confirm(confirmMsg)) return;
+
+    const idsToDelete = new Set(filteredSolves.map(s => s.id));
 
     if (currentUser) {
         try {
             await Promise.all(
-                allSolves.map(s => fetch(`${API_BASE}/solves/${s.id}`, { method: 'DELETE' }))
+                filteredSolves.map(s => fetch(`${API_BASE}/solves/${s.id}`, { method: 'DELETE' }))
             );
         } catch (err) {
             console.warn('Server offline: solves cleared locally.', err);
         }
-    } else {
-        localStorage.removeItem('cubeflow_session_solves');
     }
 
-    allSolves = [];
-    sessionSolves = [];
+    allSolves = allSolves.filter(s => !idsToDelete.has(s.id));
+    sessionSolves = sessionSolves.filter(s => !idsToDelete.has(s.id));
+
+    if (!currentUser) {
+        localStorage.setItem('cubeflow_session_solves', JSON.stringify(sessionSolves));
+    }
+
     updateStatsAndList();
     renderStatsPage();
 });
