@@ -22,7 +22,7 @@ gemini_client = genai.Client(api_key=gemini_api_key) if gemini_api_key else None
 app = Flask(__name__)
 CORS(app)
 
-# Configurazione SQLite come nelle slide della prof (Slide 5 e 6)
+# Configura il database (PostgreSQL o SQLite)
 db_url = os.getenv("DATABASE_URL", "sqlite:///app.db")
 if db_url.startswith("postgres://"):
     db_url = db_url.replace("postgres://", "postgresql://", 1)
@@ -319,7 +319,7 @@ def ai_coach():
         except Exception as e:
             print("Gemini API fallback triggered:", e)
 
-    # Fallback locale se non c'è la chiave API o sei offline
+    # Fallback locale se non c'è la chiave API o il server è offline
     msg_lower = message.lower()
     if any(k in msg_lower for k in ["stat", "time", "temp", "media", "average", "pb", "record", "come sto"]):
         reply = stats_summary_it if lang == "it" else stats_summary_en
